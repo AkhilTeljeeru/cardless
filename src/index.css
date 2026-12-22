@@ -1,32 +1,38 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-canvas: #F6F8FA;
+  --color-canvas: #F5F7FB;
   --color-surface: #FFFFFF;
-  --color-surface-muted: #F1F5F9;
+  --color-surface-muted: #F8FAFC;
   --color-border-hairline: #E2E8F0;
-  --color-ink: #0F172A;
-  --color-ink-secondary: #475569;
-  --color-ink-muted: #64748B;
-  --color-accent: #0F4C81;
-  --color-accent-hover: #0B3A63;
+  --color-ink: #172554;
+  --color-ink-secondary: #64748B;
+  --color-ink-muted: #94A3B8;
+  --color-accent: #2563EB;
+  --color-accent-hover: #1D4ED8;
+  --color-accent-soft: #3B82F6;
   --color-accent-subtle: #EFF6FF;
+  --color-success: #16A34A;
+  --color-warning: #D97706;
+  --color-danger: #DC2626;
 }
 
 @layer base {
-  html {
+  html, body {
     font-family: var(--font-sans);
     background-color: var(--color-canvas);
     color: var(--color-ink);
+    overflow-x: hidden;
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
     text-wrap: balance;
+    color: var(--color-ink);
   }
 
   .tabular-nums {

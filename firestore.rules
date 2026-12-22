@@ -38,6 +38,14 @@ service cloud.firestore {
       );
     }
 
+    function isHomeBranchOfficerForBranch(branchId) {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/staff_roles/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/staff_roles/$(request.auth.uid)).data.status == 'Active' &&
+        get(/databases/$(database)/documents/staff_roles/$(request.auth.uid)).data.role == 'home_branch_officer' &&
+        get(/databases/$(database)/documents/staff_roles/$(request.auth.uid)).data.homeBranchId == branchId;
+    }
+
     function isValidStr(val, minLen, maxLen) {
       return val is string && val.size() >= minLen && val.size() <= maxLen;
     }
@@ -334,6 +342,30 @@ service cloud.firestore {
       allow delete: if isValidId(uid) && isPlatformAdmin();
     }
 
+    // ─── /staff_roles/{uid} (Banking Role Assignments) ───────────────────────
+    function isValidStaffRole(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'status', 'assignedByUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'bankId', 'homeBranchId', 'homeBranchName', 'status', 'assignedByUid', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        isValidStr(data.email, 3, 200) &&
+        isValidStr(data.displayName, 1, 120) &&
+        data.role in ['non_home_branch_officer', 'home_branch_officer', 'bank_admin', 'super_admin'] &&
+        data.status in ['Active', 'Revoked'] &&
+        isValidOptStr(data, 'bankId', 128) &&
+        isValidOptStr(data, 'homeBranchId', 128) &&
+        isValidOptStr(data, 'homeBranchName', 160) &&
+        isValidStr(data.assignedByUid, 1, 128) &&
+        isValidStr(data.createdAt, 10, 64) &&
+        isValidStr(data.updatedAt, 10, 64);
+    }
+
+    match /staff_roles/{uid} {
+      allow get: if isValidId(uid) && (isPlatformAdmin() || (isSignedIn() && request.auth.uid == uid));
+      allow list: if isPlatformAdmin();
+      allow create, update: if isValidId(uid) && isPlatformAdmin() && isValidStaffRole(incoming()) && incoming().uid == uid;
+      allow delete: if isValidId(uid) && isPlatformAdmin();
+    }
+
     // ─── /directory_banks/{bankId} (Approved public directory) ───────────────
     match /directory_banks/{bankId} {
       allow get: if isValidId(bankId) && (existing().listingStatus == 'Approved' || isPlatformAdmin() || isActiveBankMember(bankId));
@@ -523,6 +555,198 @@ service cloud.firestore {
           'tokenJti', 'rejectionReason', 'remainingDailyAllowance', 'updatedAt'
         ]);
       allow delete: if false;
+    }
+
+    // ─── /withdrawal_applications/{appId} (Home Branch Review Workflow) ───────
+    function isValidWithdrawalApp(data) {
+      return data.keys().hasAll([
+        'applicationId', 'transactionRef', 'submitterUid', 'submitterEmail',
+        'requestingBankId', 'requestingBankName', 'requestingBranchId', 'requestingBranchCode',
+        'requestingBranchName', 'homeBankName', 'homeBranchId', 'homeBranchCode', 'homeBranchName',
+        'customerId', 'customerRef', 'customerName', 'maskedAccountNumber', 'accountType',
+        'accountStatus', 'requestedAmount', 'dailyLimitPolicy', 'faceResult', 'livenessResult',
+        'biometricResult', 'verificationMode', 'homeBranchValidation', 'riskStatus', 'status',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'applicationId', 'transactionRef', 'submitterUid', 'submitterEmail',
+        'requestingBankId', 'requestingBankName', 'requestingBranchId', 'requestingBranchCode',
+        'requestingBranchName', 'homeBankName', 'homeBranchId', 'homeBranchCode', 'homeBranchName',
+        'customerId', 'customerRef', 'customerName', 'maskedAccountNumber', 'accountType',
+        'accountStatus', 'requestedAmount', 'dailyLimitPolicy', 'faceResult', 'livenessResult',
+        'biometricResult', 'verificationMode', 'homeBranchValidation', 'riskStatus', 'status',
+        'decisionByUid', 'decisionByEmail', 'decisionTimestamp', 'decisionReason',
+        'tokenJti', 'finalTransactionStatus', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.applicationId) &&
+      isValidStr(data.transactionRef, 4, 64) &&
+      isValidStr(data.submitterUid, 1, 128) &&
+      isValidStr(data.submitterEmail, 3, 160) &&
+      isValidStr(data.requestingBranchId, 1, 128) &&
+      isValidStr(data.homeBranchId, 1, 128) &&
+      data.requestingBranchId != data.homeBranchId &&
+      data.requestedAmount is number && data.requestedAmount > 0 && data.requestedAmount <= 50000 &&
+      data.status in [
+        'Identity Verification Pending', 'Home-Branch Validation Pending', 'Home-Branch Validation Failed',
+        'Pending Home-Branch Approval', 'Home-Branch Approved', 'Home-Branch Rejected',
+        'Final Transaction Authorization Pending', 'Withdrawal Authorized', 'Withdrawal Rejected',
+        'Expired', 'Cancelled'
+      ] &&
+      data.faceResult in ['PASS', 'FAIL', 'NOT_CONFIGURED'] &&
+      data.livenessResult in ['PASS', 'FAIL', 'NOT_CONFIGURED'] &&
+      data.biometricResult in ['PASS', 'FAIL', 'NOT_CONFIGURED'] &&
+      data.verificationMode in ['SIMULATED_MOCK', 'HARDWARE_REQUIRED'] &&
+      data.homeBranchValidation in ['VERIFIED', 'FAILED'] &&
+      data.riskStatus in ['LOW', 'ELEVATED'] &&
+      isValidOptStr(data, 'decisionByUid', 128) &&
+      isValidOptStr(data, 'decisionByEmail', 160) &&
+      isValidOptStr(data, 'decisionTimestamp', 64) &&
+      isValidOptStr(data, 'decisionReason', 500) &&
+      isValidOptStr(data, 'tokenJti', 128) &&
+      (!('finalTransactionStatus' in data) || data.finalTransactionStatus in ['PENDING', 'AUTHORIZED', 'REDEEMED', 'REJECTED']) &&
+      isValidStr(data.createdAt, 10, 64) &&
+      isValidStr(data.updatedAt, 10, 64);
+    }
+
+    function isValidTimelineEvent(data) {
+      return data.keys().hasAll([
+        'eventId', 'applicationId', 'eventType', 'status', 'actorEmail', 'description', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'eventId', 'applicationId', 'eventType', 'status', 'actorEmail', 'description', 'createdAt'
+      ]) &&
+      isValidId(data.eventId) &&
+      isValidId(data.applicationId) &&
+      isValidStr(data.eventType, 2, 80) &&
+      isValidStr(data.status, 2, 64) &&
+      isValidStr(data.actorEmail, 3, 160) &&
+      isValidStr(data.description, 2, 500) &&
+      isValidStr(data.createdAt, 10, 64);
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+        'notificationId', 'recipientUid', 'targetBranchId', 'targetRole',
+        'title', 'message', 'severity', 'read', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'notificationId', 'recipientUid', 'targetBranchId', 'targetRole',
+        'applicationId', 'title', 'message', 'severity', 'read', 'createdAt'
+      ]) &&
+      isValidId(data.notificationId) &&
+      isValidStr(data.recipientUid, 1, 128) &&
+      isValidStr(data.targetBranchId, 1, 128) &&
+      data.targetRole in ['home_branch', 'non_home_branch', 'platform_admin'] &&
+      isValidOptStr(data, 'applicationId', 128) &&
+      isValidStr(data.title, 2, 160) &&
+      isValidStr(data.message, 2, 500) &&
+      data.severity in ['info', 'success', 'warning', 'error'] &&
+      data.read is bool &&
+      isValidStr(data.createdAt, 10, 64);
+    }
+
+    match /withdrawal_applications/{appId} {
+      allow get: if isValidId(appId) && (
+        isPlatformAdmin() ||
+        isHomeBranchOfficerForBranch(existing().homeBranchId) ||
+        (isSignedIn() && existing().submitterUid == request.auth.uid)
+      );
+      allow list: if isPlatformAdmin() ||
+        isHomeBranchOfficerForBranch(resource.data.homeBranchId) ||
+        (isSignedIn() && resource.data.submitterUid == request.auth.uid);
+      allow create: if isValidId(appId) && isVerifiedUser() &&
+        isValidWithdrawalApp(incoming()) &&
+        incoming().applicationId == appId &&
+        incoming().submitterUid == request.auth.uid &&
+        incoming().status == 'Pending Home-Branch Approval' &&
+        incoming().homeBranchValidation == 'VERIFIED' &&
+        incoming().faceResult == 'PASS' &&
+        incoming().livenessResult == 'PASS' &&
+        incoming().biometricResult == 'PASS';
+      allow update: if isValidId(appId) && isVerifiedUser() && isValidWithdrawalApp(incoming()) && (
+        // Home Branch Officer (for authorized homeBranchId) or Platform Admin decision — strictly blocks self-approval
+        (
+          (isPlatformAdmin() || isHomeBranchOfficerForBranch(existing().homeBranchId)) &&
+          existing().submitterUid != request.auth.uid &&
+          existing().status in ['Pending Home-Branch Approval', 'Home-Branch Approved', 'Final Transaction Authorization Pending'] &&
+          incoming().applicationId == existing().applicationId &&
+          incoming().submitterUid == existing().submitterUid &&
+          incoming().requestedAmount == existing().requestedAmount &&
+          incoming().homeBranchId == existing().homeBranchId &&
+          incoming().requestingBranchId == existing().requestingBranchId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'decisionByUid', 'decisionByEmail', 'decisionTimestamp',
+            'decisionReason', 'tokenJti', 'finalTransactionStatus', 'updatedAt'
+          ])
+        ) ||
+        // Non-Home Branch submitter may only finalize authorization/redemption after Home Branch approved, or cancel while pending
+        (
+          existing().submitterUid == request.auth.uid &&
+          incoming().applicationId == existing().applicationId &&
+          incoming().submitterUid == existing().submitterUid &&
+          incoming().requestedAmount == existing().requestedAmount &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            (existing().status == 'Pending Home-Branch Approval' && incoming().status == 'Cancelled') ||
+            (existing().status == 'Home-Branch Approved' && incoming().status in ['Final Transaction Authorization Pending', 'Withdrawal Authorized', 'Withdrawal Rejected'])
+          ) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'tokenJti', 'finalTransactionStatus', 'decisionReason', 'updatedAt'
+          ])
+        )
+      );
+      allow delete: if false;
+
+      match /history/{eventId} {
+        allow get: if isValidId(appId) && isValidId(eventId) && (
+          isPlatformAdmin() ||
+          isHomeBranchOfficerForBranch(get(/databases/$(database)/documents/withdrawal_applications/$(appId)).data.homeBranchId) ||
+          (isSignedIn() && get(/databases/$(database)/documents/withdrawal_applications/$(appId)).data.submitterUid == request.auth.uid)
+        );
+        allow list: if isValidId(appId) && (
+          isPlatformAdmin() ||
+          isHomeBranchOfficerForBranch(get(/databases/$(database)/documents/withdrawal_applications/$(appId)).data.homeBranchId) ||
+          get(/databases/$(database)/documents/withdrawal_applications/$(appId)).data.submitterUid == request.auth.uid
+        );
+        allow create: if isValidId(appId) && isValidId(eventId) && isVerifiedUser() &&
+          isValidTimelineEvent(incoming()) &&
+          incoming().eventId == eventId &&
+          incoming().applicationId == appId &&
+          (
+            isPlatformAdmin() ||
+            isHomeBranchOfficerForBranch(get(/databases/$(database)/documents/withdrawal_applications/$(appId)).data.homeBranchId) ||
+            get(/databases/$(database)/documents/withdrawal_applications/$(appId)).data.submitterUid == request.auth.uid
+          );
+        allow update, delete: if false;
+      }
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (
+        isPlatformAdmin() ||
+        (existing().targetRole == 'home_branch' && isHomeBranchOfficerForBranch(existing().targetBranchId)) ||
+        (isSignedIn() && existing().recipientUid == request.auth.uid)
+      );
+      allow list: if isPlatformAdmin() ||
+        (resource.data.targetRole == 'home_branch' && isHomeBranchOfficerForBranch(resource.data.targetBranchId)) ||
+        (isSignedIn() && resource.data.recipientUid == request.auth.uid);
+      allow create: if isValidId(notificationId) && isVerifiedUser() &&
+        isValidNotification(incoming()) &&
+        incoming().notificationId == notificationId &&
+        incoming().read == false;
+      allow update: if isValidId(notificationId) && isVerifiedUser() &&
+        isValidNotification(incoming()) &&
+        incoming().notificationId == existing().notificationId &&
+        incoming().recipientUid == existing().recipientUid &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          isPlatformAdmin() ||
+          (existing().targetRole == 'home_branch' && isHomeBranchOfficerForBranch(existing().targetBranchId)) ||
+          existing().recipientUid == request.auth.uid
+        ) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isValidId(notificationId) && isPlatformAdmin();
     }
 
     // ─── /audit_events/{eventId} (Immutable Core Audit Trail) ────────────────

@@ -1,7 +1,23 @@
 import { z } from 'zod';
+import type { UserRole } from '../lib/rbac.ts';
+
+export type { UserRole };
 
 export const PROTOTYPE_DAILY_LIMIT_INR = 50000;
-export const PLATFORM_ADMIN_EMAIL = 'akhilteljeeru@gmail.com';
+
+export interface StaffRoleProfile {
+  uid: string;
+  email: string;
+  displayName: string;
+  role: UserRole;
+  bankId?: string;
+  homeBranchId?: string;
+  homeBranchName?: string;
+  status: 'Active' | 'Revoked';
+  assignedByUid: string;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export type BankApplicationStatus =
   | 'Draft'
@@ -301,6 +317,101 @@ export interface SecurityLabCheckResult {
   passed: boolean;
   evidence: string;
   executedAt: string;
+}
+
+export type WithdrawalApplicationStatus =
+  | 'Identity Verification Pending'
+  | 'Home-Branch Validation Pending'
+  | 'Home-Branch Validation Failed'
+  | 'Pending Home-Branch Approval'
+  | 'Home-Branch Approved'
+  | 'Home-Branch Rejected'
+  | 'Final Transaction Authorization Pending'
+  | 'Withdrawal Authorized'
+  | 'Withdrawal Rejected'
+  | 'Expired'
+  | 'Cancelled';
+
+export const WITHDRAWAL_APP_ALLOWED_TRANSITIONS: Record<WithdrawalApplicationStatus, WithdrawalApplicationStatus[]> = {
+  'Identity Verification Pending': ['Home-Branch Validation Pending', 'Withdrawal Rejected', 'Cancelled', 'Expired'],
+  'Home-Branch Validation Pending': ['Pending Home-Branch Approval', 'Home-Branch Validation Failed', 'Expired'],
+  'Home-Branch Validation Failed': ['Withdrawal Rejected'],
+  'Pending Home-Branch Approval': ['Home-Branch Approved', 'Home-Branch Rejected', 'Expired', 'Cancelled'],
+  'Home-Branch Approved': ['Final Transaction Authorization Pending', 'Withdrawal Authorized', 'Withdrawal Rejected'],
+  'Home-Branch Rejected': [],
+  'Final Transaction Authorization Pending': ['Withdrawal Authorized', 'Withdrawal Rejected', 'Expired'],
+  'Withdrawal Authorized': [],
+  'Withdrawal Rejected': [],
+  Expired: [],
+  Cancelled: [],
+};
+
+export interface WithdrawalApplication {
+  applicationId: string;
+  transactionRef: string;
+  submitterUid: string;
+  submitterEmail: string;
+  requestingBankId: string;
+  requestingBankName: string;
+  requestingBranchId: string;
+  requestingBranchCode: string;
+  requestingBranchName: string;
+  homeBankName: string;
+  homeBranchId: string;
+  homeBranchCode: string;
+  homeBranchName: string;
+  customerId: string;
+  customerRef: string;
+  customerName: string;
+  maskedAccountNumber: string;
+  accountType: string;
+  accountStatus: string;
+  requestedAmount: number;
+  dailyLimitPolicy: number;
+  faceResult: 'PASS' | 'FAIL' | 'NOT_CONFIGURED';
+  livenessResult: 'PASS' | 'FAIL' | 'NOT_CONFIGURED';
+  biometricResult: 'PASS' | 'FAIL' | 'NOT_CONFIGURED';
+  verificationMode: 'SIMULATED_MOCK' | 'HARDWARE_REQUIRED';
+  homeBranchValidation: 'VERIFIED' | 'FAILED';
+  riskStatus: 'LOW' | 'ELEVATED';
+  status: WithdrawalApplicationStatus;
+  decisionByUid?: string;
+  decisionByEmail?: string;
+  decisionTimestamp?: string;
+  decisionReason?: string;
+  tokenJti?: string;
+  finalTransactionStatus?: 'PENDING' | 'AUTHORIZED' | 'REDEEMED' | 'REJECTED';
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ApplicationTimelineEvent {
+  eventId: string;
+  applicationId: string;
+  eventType: string;
+  status: WithdrawalApplicationStatus;
+  actorEmail: string;
+  description: string;
+  createdAt: string;
+}
+
+export interface AppNotification {
+  notificationId: string;
+  recipientUid: string;
+  targetBranchId: string;
+  targetRole: 'home_branch' | 'non_home_branch' | 'platform_admin';
+  applicationId?: string;
+  title: string;
+  message: string;
+  severity: 'info' | 'success' | 'warning' | 'error';
+  read: boolean;
+  createdAt: string;
+}
+
+export function maskAccountNumber(accountNumber: string): string {
+  const digits = accountNumber.replace(/\D/g, '');
+  if (digits.length < 4) return 'XXXX-XXXX';
+  return `XXXX-XXXX-${digits.slice(-4)}`;
 }
 
 export function formatINR(amount: number): string {

@@ -38,7 +38,7 @@ import {
   updateApplicantBankApplication,
   upsertBankMembership,
   verifyApplicationDocument,
-} from '../lib/firestoreRepo.ts';
+} from '../lib/apiRepo.ts';
 import { BankApplicationForm } from './BankApplicationForm.tsx';
 import { StatusText } from './StatusText.tsx';
 
@@ -401,7 +401,7 @@ export const BanksDirectoryView: React.FC<BanksDirectoryViewProps> = ({
               type="button"
               onClick={() => setSubTab('admin')}
               className={`px-3 py-1.5 text-xs font-medium rounded whitespace-nowrap shrink-0 transition-colors ${
-                subTab === 'admin' ? 'bg-white text-[#0F4C81] shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                subTab === 'admin' ? 'bg-white text-[#2563EB] shadow-sm' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Admin Review ({allApplications.length})
@@ -435,7 +435,7 @@ export const BanksDirectoryView: React.FC<BanksDirectoryViewProps> = ({
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search approved bank, city, or SWIFT/BIC..."
                 aria-label="Search approved banks"
-                className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-md focus:border-[#0F4C81]"
+                className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-md focus:border-[#2563EB]"
               />
             </div>
             {isPlatformAdmin && directoryBanks.length === 0 && (
@@ -443,7 +443,7 @@ export const BanksDirectoryView: React.FC<BanksDirectoryViewProps> = ({
                 type="button"
                 disabled={busy}
                 onClick={handleSeedDirectory}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#0F4C81] bg-[#EFF6FF] rounded-md hover:bg-blue-100 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#2563EB] bg-[#EFF6FF] rounded-md hover:bg-blue-100 transition-colors whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                 Load Reference Banks
@@ -461,7 +461,7 @@ export const BanksDirectoryView: React.FC<BanksDirectoryViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setSubTab('apply')}
-                  className="mt-4 px-4 py-2 text-sm font-medium text-white bg-[#0F4C81] rounded-md hover:bg-[#0B3A63] transition-colors"
+                  className="mt-4 px-4 py-2 text-sm font-medium text-white bg-[#2563EB] rounded-md hover:bg-[#1D4ED8] transition-colors"
                 >
                   Apply for Bank Listing
                 </button>
@@ -511,7 +511,7 @@ export const BanksDirectoryView: React.FC<BanksDirectoryViewProps> = ({
                             href={bank.officialWebsite}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-[#0F4C81] hover:underline whitespace-nowrap"
+                            className="inline-flex items-center gap-1 text-[#2563EB] hover:underline whitespace-nowrap"
                           >
                             Website
                             <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -594,7 +594,7 @@ export const BanksDirectoryView: React.FC<BanksDirectoryViewProps> = ({
                               type="button"
                               disabled={busy}
                               onClick={() => handleAddBranch(bank.bankId)}
-                              className="px-3 py-1.5 text-xs font-medium text-white bg-[#0F4C81] rounded hover:bg-[#0B3A63]"
+                              className="px-3 py-1.5 text-xs font-medium text-white bg-[#2563EB] rounded hover:bg-[#1D4ED8]"
                             >
                               Add Branch
                             </button>
@@ -631,9 +631,9 @@ export const BanksDirectoryView: React.FC<BanksDirectoryViewProps> = ({
               <button
                 type="button"
                 onClick={onRequireAuth}
-                className="mt-4 px-4 py-2 text-sm font-medium text-white bg-[#0F4C81] rounded-md hover:bg-[#0B3A63]"
+                className="mt-4 px-4 py-2 text-sm font-medium text-white bg-[#2563EB] rounded-md hover:bg-[#1D4ED8]"
               >
-                Sign In with Google
+                Sign In
               </button>
             </div>
           ) : (
@@ -707,7 +707,7 @@ export const BanksDirectoryView: React.FC<BanksDirectoryViewProps> = ({
                                   setEditingApp(selectedApp);
                                   setSubTab('apply');
                                 }}
-                                className="px-3 py-1.5 text-xs font-medium text-[#0F4C81] bg-[#EFF6FF] rounded hover:bg-blue-100"
+                                className="px-3 py-1.5 text-xs font-medium text-[#2563EB] bg-[#EFF6FF] rounded hover:bg-blue-100"
                               >
                                 Edit &amp; Resubmit
                               </button>
@@ -748,7 +748,7 @@ export const BanksDirectoryView: React.FC<BanksDirectoryViewProps> = ({
                       {isPlatformAdmin && subTab === 'admin' && (
                         <div className="pt-4 border-t border-slate-200 space-y-3">
                           <div className="flex items-center gap-2 text-xs font-semibold text-slate-900">
-                            <ShieldCheck className="w-4 h-4 text-[#0F4C81]" aria-hidden="true" />
+                            <ShieldCheck className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
                             <span>Controlled Platform Administrator Review</span>
                           </div>
                           <textarea
@@ -775,7 +775,7 @@ export const BanksDirectoryView: React.FC<BanksDirectoryViewProps> = ({
                                       ? 'bg-emerald-700 text-white hover:bg-emerald-800'
                                       : next === 'Rejected' || next === 'Suspended'
                                       ? 'bg-red-700 text-white hover:bg-red-800'
-                                      : 'bg-[#0F4C81] text-white hover:bg-[#0B3A63]'
+                                      : 'bg-[#2563EB] text-white hover:bg-[#1D4ED8]'
                                   }`}
                                 >
                                   Mark as {next}
@@ -875,7 +875,7 @@ export const BanksDirectoryView: React.FC<BanksDirectoryViewProps> = ({
                           <button
                             type="submit"
                             disabled={busy}
-                            className="px-3.5 py-1.5 text-xs font-medium text-white bg-[#0F4C81] rounded hover:bg-[#0B3A63]"
+                            className="px-3.5 py-1.5 text-xs font-medium text-white bg-[#2563EB] rounded hover:bg-[#1D4ED8]"
                           >
                             Attach Metadata Only
                           </button>
@@ -915,7 +915,7 @@ export const BanksDirectoryView: React.FC<BanksDirectoryViewProps> = ({
           {isPlatformAdmin && subTab === 'admin' && (
             <div className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
               <div className="flex items-center gap-2">
-                <UserPlus className="w-4 h-4 text-[#0F4C81]" aria-hidden="true" />
+                <UserPlus className="w-4 h-4 text-[#2563EB]" aria-hidden="true" />
                 <h3 className="text-sm font-semibold text-slate-900">Tenant-Scoped Bank Memberships &amp; Roles</h3>
               </div>
               <form onSubmit={handleAssignMember} className="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
@@ -954,7 +954,7 @@ export const BanksDirectoryView: React.FC<BanksDirectoryViewProps> = ({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="px-3 py-2 text-xs font-medium text-white bg-[#0F4C81] rounded-md hover:bg-[#0B3A63]"
+                  className="px-3 py-2 text-xs font-medium text-white bg-[#2563EB] rounded-md hover:bg-[#1D4ED8]"
                 >
                   Assign Role
                 </button>
@@ -982,7 +982,7 @@ export const BanksDirectoryView: React.FC<BanksDirectoryViewProps> = ({
                             <button
                               type="button"
                               onClick={() => handleToggleMembership(m)}
-                              className="text-[#0F4C81] hover:underline font-medium"
+                              className="text-[#2563EB] hover:underline font-medium"
                             >
                               {m.status === 'Active' ? 'Revoke' : 'Reactivate'}
                             </button>

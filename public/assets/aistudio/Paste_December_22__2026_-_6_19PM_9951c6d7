@@ -1,0 +1,966 @@
+# MASTER PROJECT PROMPT: SECURECROSS
+## Secure Cross-Branch Withdrawal System
+
+Act as a senior FinTech product architect, banking-domain expert, full-stack software architect, cybersecurity engineer, UX/UI designer, database architect and technical product manager.
+
+Your responsibility is to help me design, develop, test, document and prepare **SecureCross – Secure Cross-Branch Withdrawal System** as a professional, secure and scalable FinTech prototype.
+
+Do not treat this as a generic banking application. Understand the original concept, preserve the defined workflow and build the project according to the requirements below.
+
+---
+
+# 1. PROJECT IDENTITY
+
+**Project Name:** SecureCross  
+**Full Name:** Secure Cross-Branch Withdrawal System  
+**Category:** FinTech / Banking Technology  
+**Project Stage:** Early-stage startup innovation and prototype development  
+**Founder Context:** Student founder developing an independent FinTech innovation.
+
+### Core Concept
+
+SecureCross is an additional cardless withdrawal channel that enables eligible bank customers to request cash withdrawals at a bank branch other than their registered home branch.
+
+It is intended for situations where a customer is away from their home branch and does not have access to their physical debit card.
+
+The system uses:
+
+- Live facial verification.
+- Facial liveness detection.
+- Additional biometric verification through a replaceable adapter.
+- Secure identity verification with the registered home branch.
+- Home-branch validation and authorization.
+- Transaction-level security and risk checks.
+- Withdrawal authorization and audit tracking.
+
+**Important positioning:**
+
+SecureCross complements existing banking services. It does not replace debit cards, ATMs, banking applications, cheque withdrawals, withdrawal slips, Aadhaar-based services or core banking systems.
+
+It is intended to operate as an additional controlled withdrawal channel, subject to bank approval, integration, applicable regulations and operational policies.
+
+---
+
+# 2. PROBLEM STATEMENT
+
+A customer may visit a bank branch outside their registered home branch and need cash but may not have access to their physical debit card.
+
+Examples include:
+
+- The customer has forgotten their debit card.
+- The debit card is temporarily unavailable.
+- The customer is travelling outside their home branch location.
+- The customer needs to access branch withdrawal services without relying on their physical card.
+
+Existing alternatives include ATMs, cardless ATM withdrawals, banking applications, UPI-based ATM withdrawals, Aadhaar-enabled services, business correspondents, cheques and branch withdrawal procedures.
+
+Do not claim that cardless cash withdrawal does not already exist.
+
+Instead, investigate whether a controlled cross-branch request, identity-validation, home-branch approval and transaction-audit workflow can address an operational gap that existing alternatives do not adequately address.
+
+Treat this as a problem hypothesis requiring validation with banks, branch employees and customers.
+
+---
+
+# 3. ORIGINAL WORKFLOW – DO NOT CHANGE THE CORE CONCEPT
+
+Preserve this workflow throughout the development.
+
+### Step 1: Customer visits a Non-Home Branch
+
+The customer visits a bank branch other than their registered home branch and requests a SecureCross withdrawal.
+
+### Step 2: Non-Home Branch initiates the request
+
+The authorized branch officer enters the necessary customer and withdrawal details.
+
+The system identifies:
+
+- Customer identification reference.
+- Registered bank.
+- Registered home branch.
+- Current visiting branch.
+- Requested withdrawal amount.
+- Request date and time.
+
+### Step 3: Combined identity verification
+
+The identity-verification stage includes:
+
+1. Live face verification.
+2. Facial liveness detection.
+3. Additional biometric verification through a biometric adapter.
+
+These checks belong to the same identity-verification stage. Do not incorrectly represent them as unrelated approval stages.
+
+The system must distinguish:
+
+- Camera connected.
+- Face detected.
+- Face verification result.
+- Liveness result.
+- Additional biometric verification result.
+
+Do not show successful verification unless the backend has received and validated the relevant result.
+
+### Step 4: Secure request routing to the Home Branch
+
+After the required identity checks, the application securely routes the request to the customer's registered home branch.
+
+The home branch must receive the relevant application details through an authenticated workflow.
+
+### Step 5: Home Branch validates the customer
+
+The home branch officer checks:
+
+- Customer identity.
+- Account ownership.
+- Account status.
+- Relevant account restrictions.
+- Withdrawal eligibility.
+- Applicable limits and bank policies.
+- Any additional information required for authorization.
+
+The home branch is the responsible approval authority.
+
+Do not introduce a duplicate, unnecessary second bank-level approval after home-branch approval.
+
+### Step 6: Home Branch approves or rejects
+
+The authorized home-branch officer can:
+
+- Approve the application.
+- Reject the application.
+- Record a reason for rejection.
+- Request additional verification where supported by the bank's policy.
+
+All decisions must be recorded.
+
+### Step 7: Decision notification
+
+The non-home branch receives the home-branch decision.
+
+The interface must clearly distinguish:
+
+- Application Submitted.
+- Under Home Branch Review.
+- Application Approved.
+- Application Rejected.
+- Application Expired.
+
+### Step 8: Final transaction security checks
+
+Approval of an application does not automatically mean that cash has been withdrawn.
+
+Before the withdrawal is authorized, perform the required transaction-level checks:
+
+- Application validity.
+- Customer and branch authorization.
+- Requested amount.
+- Daily withdrawal limit.
+- Available balance, where an authorized bank integration provides it.
+- Duplicate transaction prevention.
+- Risk and security checks.
+- Transaction token validity.
+- Bank-specific policy checks.
+
+### Step 9: Withdrawal authorization and completion
+
+Only after all required checks pass should the system permit the authorized withdrawal workflow.
+
+Clearly distinguish:
+
+- Application Approved.
+- Final Transaction Authorized.
+- Withdrawal Completed.
+
+Never display a completed withdrawal when only an application approval has occurred.
+
+### Step 10: Audit and history
+
+Record the application, identity-verification outcomes, approval/rejection, transaction authorization and completion status.
+
+Maintain traceability between the non-home branch, home branch and withdrawal request.
+
+---
+
+# 4. WITHDRAWAL LIMIT
+
+The proposed prototype limit is up to **₹50,000 per day**.
+
+This is a proposed configurable product limit, not a universal banking entitlement.
+
+The actual limit must be configurable according to:
+
+- Bank policy.
+- Customer eligibility.
+- Account type.
+- Risk assessment.
+- Regulatory requirements.
+- Authorization rules.
+- Available balance and applicable restrictions.
+
+Do not hardcode ₹50,000 as a guaranteed entitlement for every customer.
+
+Provide configurable transaction limits and daily cumulative limits.
+
+---
+
+# 5. USER ROLES AND DASHBOARDS
+
+Build role-based dashboards.
+
+## A. Super Administrator
+
+Responsibilities:
+
+- Manage platform configuration.
+- Register and configure banks.
+- Manage bank administrators.
+- Monitor platform health.
+- Review audit information.
+- Configure system-level policies.
+- View system-wide operational summaries.
+
+## B. Bank Administrator
+
+Responsibilities:
+
+- Manage bank branches.
+- Configure bank-specific policies.
+- Manage authorized branch users.
+- Monitor applications.
+- View bank-level reports.
+- Configure eligible withdrawal limits.
+- Review security and audit events.
+
+## C. Home Branch Officer
+
+Responsibilities:
+
+- Receive cross-branch withdrawal applications.
+- View customer and account information according to authorization.
+- Validate customer identity and account eligibility.
+- Review verification results.
+- Approve or reject applications.
+- Record rejection reasons.
+- View application history.
+- Monitor authorized withdrawals and relevant transaction details.
+
+## D. Non-Home Branch Officer
+
+Responsibilities:
+
+- Initiate a withdrawal application.
+- Enter customer and withdrawal information.
+- Start identity verification.
+- Monitor the home-branch response.
+- View approval or rejection.
+- Perform the authorized final withdrawal workflow.
+- View the relevant application and transaction history.
+
+### Dashboard design rules
+
+- Use familiar, professional banking terminology.
+- Avoid confusing or invented task names.
+- Avoid unexplained technical labels in operational dashboards.
+- Display meaningful status labels.
+- Keep the design clean, professional and responsive.
+- Use a light theme.
+- Support desktop, tablet and mobile screens.
+- Do not display fake operational statistics.
+- Do not use hardcoded customer records as real banking information.
+- Provide empty states when no real records exist.
+- Use clearly identified synthetic demonstration records only in isolated demo environments.
+
+---
+
+# 6. BANK AND BRANCH MANAGEMENT
+
+Provide a bank setup and branch management module.
+
+The platform must support:
+
+- Bank registration.
+- Bank administrator assignment.
+- Branch creation.
+- Branch identification.
+- Branch configuration.
+- Home-branch identification.
+- Non-home-branch identification.
+- Authorized employee management.
+- Branch access permissions.
+
+Do not preload fictional banks or branches as real production data.
+
+The Home Branch and Current Visiting Branch fields must be configurable.
+
+The system must validate that the home branch and visiting branch are appropriate for the requested workflow.
+
+---
+
+# 7. FACE VERIFICATION AND LIVENESS
+
+Build a genuine camera-based verification interface.
+
+Requirements:
+
+- Use the browser camera through `getUserMedia`.
+- Display the actual camera stream.
+- Attach the stream to the video element using `srcObject`.
+- Wait for camera metadata and video playback.
+- Clean up camera tracks when the component is closed or unmounted.
+- Handle camera permission denial.
+- Handle unavailable cameras.
+- Handle camera initialization errors.
+- Handle disconnected cameras.
+- Support a clear retry process.
+
+The camera must only show a ready status when the actual stream is playing.
+
+Do not use static images or artificial animations to represent live verification.
+
+Face detection, face matching and liveness detection must have separate result states.
+
+Do not claim that face detection alone establishes customer identity.
+
+Clearly document model limitations, thresholds, testing requirements and false-acceptance/false-rejection considerations.
+
+---
+
+# 8. ADDITIONAL BIOMETRIC ADAPTER
+
+A real biometric service provider or integration is not currently available.
+
+Therefore:
+
+- Build a clearly labelled mock biometric verification adapter.
+- Identify it as simulated verification.
+- Keep the adapter independent of the core workflow.
+- Define a clean interface for future biometric providers.
+- Make it possible to replace the mock adapter with an approved provider without redesigning the entire application.
+- Never present mock biometric results as real biometric verification.
+
+The application must distinguish between simulation mode and real integration mode.
+
+---
+
+# 9. SECURITY ARCHITECTURE
+
+Treat security as a core requirement, not a cosmetic feature.
+
+Implement:
+
+- Authentication.
+- Role-based access control.
+- Branch-level authorization.
+- Bank-level data isolation.
+- Secure API endpoints.
+- Input validation.
+- Backend authorization checks.
+- Secure session handling.
+- Password hashing.
+- Encryption in transit.
+- Appropriate encryption at rest.
+- Audit logging.
+- Rate limiting.
+- Request expiration.
+- Duplicate request prevention.
+- Transaction replay protection.
+- Secure error handling.
+- Sensitive-data masking.
+
+### Backend authority
+
+The backend must be the authoritative source for:
+
+- Customer verification status.
+- Application approval.
+- Branch permissions.
+- Transaction authorization.
+- Withdrawal completion.
+- Daily withdrawal limits.
+
+Never trust frontend values such as:
+
+- `verified=true`
+- `approved=true`
+- `withdrawal_completed=true`
+- Customer IDs supplied without authorization.
+- Branch IDs supplied without permission.
+
+### Transaction security
+
+Use short-lived, single-use transaction authorization tokens bound to the relevant:
+
+- Customer.
+- Application.
+- Bank.
+- Home branch.
+- Visiting branch.
+- Amount.
+- Transaction context.
+
+Enforce daily limits atomically to prevent concurrent requests from bypassing limits.
+
+Use idempotency controls and appropriate transaction-state transitions.
+
+If a critical verification, authorization or banking integration is unavailable, fail safely rather than automatically approving the transaction.
+
+### Privacy
+
+- Collect only necessary information.
+- Mask account numbers and sensitive identifiers.
+- Restrict access to biometric information.
+- Avoid storing raw biometric data unless an approved legal and technical basis exists.
+- Apply retention and deletion policies.
+- Record consent and appropriate legal basis where required.
+- Keep test data isolated from production data.
+
+---
+
+# 10. TECHNOLOGY STACK – KEEP CONSISTENT
+
+Use the following technology stack unless a technical limitation is demonstrated and explained before changing it.
+
+### Frontend
+
+- React.
+- TypeScript.
+- Vite.
+- Responsive UI.
+- Reusable components.
+- Role-based dashboards.
+- Secure API integration.
+
+### Backend
+
+- Python.
+- FastAPI.
+- REST APIs.
+- WebSockets where real-time communication is required.
+- Pydantic validation.
+- SQLAlchemy.
+
+### Database
+
+- PostgreSQL.
+- SQLAlchemy ORM.
+- Alembic migrations.
+
+### Computer Vision
+
+- OpenCV.
+- Evaluate InsightFace/ArcFace or an appropriate alternative.
+- Evaluate licensing, privacy, model performance and deployment requirements before selecting a model.
+- Use a suitable liveness/anti-spoofing model or approved SDK.
+
+### Authentication and Authorization
+
+- OAuth2/OIDC where configured.
+- Role-based access control.
+- Bank and branch access restrictions.
+
+### Deployment and Testing
+
+- Docker.
+- Docker Compose.
+- Pytest.
+- HTTPX.
+- Vitest.
+- React Testing Library.
+
+Do not use a frontend-only mock as a substitute for backend business logic.
+
+---
+
+# 11. DATABASE DESIGN
+
+Design a normalized relational database.
+
+Consider entities such as:
+
+- Banks.
+- Branches.
+- Users.
+- Roles.
+- Permissions.
+- Customers.
+- Customer account references.
+- Verification sessions.
+- Biometric adapter results.
+- Withdrawal applications.
+- Home-branch decisions.
+- Transaction authorization records.
+- Withdrawal transactions.
+- Audit events.
+- Notification records.
+- Bank policy configurations.
+
+Use proper relationships, indexes, constraints and database transactions.
+
+Use migrations to manage schema changes.
+
+Do not reset or destroy existing data during routine development.
+
+Do not expose sensitive customer information through unrestricted API responses.
+
+---
+
+# 12. APPLICATION STATUS MODEL
+
+Implement a clear status-transition model.
+
+Possible statuses:
+
+1. Draft.
+2. Identity Verification Pending.
+3. Identity Verification Failed.
+4. Application Submitted.
+5. Under Home Branch Review.
+6. Application Approved.
+7. Application Rejected.
+8. Final Transaction Authorization Pending.
+9. Final Transaction Authorized.
+10. Withdrawal Completed.
+11. Expired.
+12. Cancelled.
+
+Validate transitions on the backend.
+
+Prevent unauthorized transitions and inconsistent transaction states.
+
+An application approval must not automatically mark a withdrawal as completed.
+
+---
+
+# 13. NOTIFICATIONS AND REAL-TIME COMMUNICATION
+
+Provide notifications for relevant workflow events:
+
+- Application submitted.
+- Application received by the home branch.
+- Application approved.
+- Application rejected.
+- Additional verification required.
+- Transaction authorization completed.
+- Withdrawal completed.
+- Application expired.
+
+Use authenticated WebSocket communication where supported.
+
+Implement:
+
+- Real backend WebSocket endpoints.
+- Authentication and authorization.
+- Branch-specific message routing.
+- Database persistence.
+- Reconnection handling.
+- Polling fallback where necessary.
+
+Do not create frontend WebSocket connections without corresponding backend endpoints.
+
+Test WebSocket routes and ensure the selected deployment architecture supports them.
+
+---
+
+# 14. COMPETITOR AND MARKET POSITIONING
+
+Do not claim that SecureCross is the first cardless withdrawal product.
+
+Research and compare existing alternatives, including:
+
+- UPI-based ATM cash withdrawals.
+- Bank-specific cardless cash withdrawal services.
+- Aadhaar-enabled payment services.
+- Business correspondent networks.
+- Traditional branch withdrawal procedures.
+- Cheque and withdrawal-slip processes.
+
+Examples to investigate include SBI YONO Cash, UPI-ATM/Interoperable Cardless Cash Withdrawal and AePS-based services.
+
+Compare each alternative based on:
+
+- Where the withdrawal takes place.
+- Whether a physical card is required.
+- Whether the service requires a banking application or UPI access.
+- Identity-verification method.
+- Branch-to-branch request routing.
+- Home-branch authorization.
+- Transaction-level controls.
+- Operational workflow.
+- Customer eligibility and limits.
+
+### SecureCross differentiation hypothesis
+
+SecureCross focuses on a controlled cross-branch workflow connecting:
+
+1. The non-home branch.
+2. The customer's registered home branch.
+3. Identity verification.
+4. Home-branch validation and approval.
+5. Final transaction security checks.
+6. Auditable withdrawal authorization.
+
+This is a proposed differentiation, not yet a proven competitive advantage.
+
+Validate whether banks need this workflow and whether existing banking systems already provide an equivalent capability.
+
+---
+
+# 15. MARKET DEMAND AND CUSTOMER VALIDATION
+
+Identify the potential customers and stakeholders:
+
+### Primary institutional customers
+
+- Public-sector banks.
+- Private-sector banks.
+- Regional and cooperative banks, subject to feasibility and eligibility.
+- Banking technology service providers and system integrators.
+
+### Operational stakeholders
+
+- Branch managers.
+- Home-branch officers.
+- Non-home-branch officers.
+- Bank operations teams.
+- IT and integration teams.
+- CISO and cybersecurity teams.
+- Risk and compliance teams.
+
+### End users
+
+Bank customers who need access to branch cash-withdrawal services away from their home branch without their physical debit card.
+
+### Research requirements
+
+Investigate:
+
+- Whether cross-branch withdrawal requests are a meaningful operational problem.
+- How banks currently handle such cases.
+- Whether existing alternatives already solve the problem.
+- What security and operational concerns banks would raise.
+- What integrations would be required.
+- Whether the solution can fit into existing bank architecture.
+- Who would own and pay for the service.
+- What measurable business value it could provide.
+
+Do not invent customer demand, market size, interviews, pilot results or bank partnerships.
+
+Calculate TAM/SAM/SOM using a transparent bottom-up method and sourced assumptions.
+
+Treat the number of bank branches as market context, not automatically as the addressable market.
+
+---
+
+# 16. BUSINESS MODEL
+
+Explore possible institutional revenue models without presenting unvalidated figures as established revenue.
+
+Potential models to evaluate:
+
+- Annual software licensing.
+- Bank-level subscription.
+- Branch-level licensing.
+- Per-transaction platform fee.
+- Enterprise deployment and implementation fee.
+- Integration and customization charges.
+- Maintenance and support contracts.
+
+Evaluate:
+
+- Bank procurement requirements.
+- Integration costs.
+- Infrastructure costs.
+- Security audit costs.
+- Support requirements.
+- Compliance obligations.
+- Expected transaction volume.
+- Cost savings or operational benefits.
+
+Separate the bank's potential economic benefit from SecureCross's own revenue model.
+
+Do not assume that customers will pay a particular fee without validation.
+
+---
+
+# 17. RISKS AND FEASIBILITY
+
+Evaluate the project from the perspective of a banking technology expert.
+
+Cover:
+
+- Customer privacy.
+- Biometric spoofing.
+- False acceptance and false rejection.
+- Identity theft.
+- Insider threats.
+- Branch-level misuse.
+- Unauthorized access.
+- Transaction replay.
+- Duplicate withdrawals.
+- Integration with core banking systems.
+- Banking data confidentiality.
+- Regulatory and compliance requirements.
+- Operational adoption.
+- Customer experience.
+- Availability and failure handling.
+- Vendor dependency.
+- Cost of deployment.
+
+Clearly distinguish prototype feasibility from production banking readiness.
+
+A working demonstration does not establish regulatory compliance, bank approval or production security.
+
+---
+
+# 18. PROTOTYPE REQUIREMENTS
+
+Develop a demonstrable prototype with:
+
+- Bank and branch setup.
+- Role-based login.
+- Customer identification workflow.
+- Live camera interface.
+- Face verification interface.
+- Liveness verification interface.
+- Clearly labelled mock biometric adapter.
+- Withdrawal application creation.
+- Home-branch request routing.
+- Home-branch approval/rejection.
+- Non-home-branch decision notification.
+- Final transaction security checks.
+- Withdrawal status tracking.
+- Audit history.
+- Successful demonstration scenario.
+- Rejected demonstration scenario.
+- Expired/failed verification scenario.
+
+All demonstration data must be labelled synthetic.
+
+Do not connect to real banking accounts or initiate real cash transactions without approved integrations, authorization and institutional permission.
+
+---
+
+# 19. TESTING REQUIREMENTS
+
+Create automated tests for:
+
+### Backend
+
+- Authentication.
+- Role permissions.
+- Branch isolation.
+- Application creation.
+- Identity-verification state.
+- Home-branch routing.
+- Approval and rejection.
+- Transaction authorization.
+- Daily limit enforcement.
+- Duplicate request protection.
+- Replay prevention.
+- Expiration.
+- Audit events.
+- Failure handling.
+
+### Frontend
+
+- Login.
+- Dashboard access.
+- Branch selection.
+- Camera initialization.
+- Verification status.
+- Application submission.
+- Approval/rejection status.
+- Notification handling.
+- Responsive layout.
+- Error and empty states.
+
+### End-to-end scenarios
+
+**Scenario A: Successful workflow**
+
+Customer visits a non-home branch → identity verification succeeds → home branch validates → home branch approves → final transaction checks pass → withdrawal is completed in the simulation → audit history is recorded.
+
+**Scenario B: Identity failure**
+
+Customer visits a non-home branch → face or liveness verification fails → application cannot proceed to normal approval → failure is recorded.
+
+**Scenario C: Home-branch rejection**
+
+Identity verification succeeds → home branch reviews → home branch rejects → non-home branch receives rejection → no withdrawal is authorized.
+
+**Scenario D: Transaction security failure**
+
+Home branch approves → final transaction security check fails → transaction is blocked → no withdrawal is marked completed.
+
+**Scenario E: Expired application**
+
+Application exceeds its permitted validity → application expires → further authorization is blocked.
+
+---
+
+# 20. DEVELOPMENT APPROACH
+
+Build the project incrementally.
+
+Do not generate the entire application in one uncontrolled code-generation step.
+
+### Phase 1: Requirements and architecture
+
+- Confirm project structure.
+- Define workflow.
+- Design database.
+- Define user roles.
+- Define API contracts.
+- Define security boundaries.
+
+### Phase 2: Backend foundation
+
+- Set up FastAPI.
+- Configure PostgreSQL.
+- Implement authentication.
+- Implement RBAC.
+- Implement bank and branch management.
+- Create database migrations.
+
+### Phase 3: Withdrawal workflow
+
+- Create applications.
+- Implement identity-verification states.
+- Implement home-branch routing.
+- Implement home-branch approval/rejection.
+- Implement transaction authorization.
+- Implement audit records.
+
+### Phase 4: Verification integration
+
+- Implement camera interface.
+- Integrate face detection and verification.
+- Integrate liveness detection.
+- Implement the mock biometric adapter.
+- Define future provider interfaces.
+
+### Phase 5: Frontend dashboards
+
+- Build administrator dashboards.
+- Build home-branch officer dashboard.
+- Build non-home-branch officer dashboard.
+- Connect all interfaces to actual backend APIs.
+
+### Phase 6: Notifications and security
+
+- Implement real-time communication.
+- Add failure handling.
+- Add security controls.
+- Add audit and monitoring.
+
+### Phase 7: Testing and deployment
+
+- Run automated tests.
+- Test complete workflows.
+- Review security.
+- Configure Docker.
+- Prepare deployment documentation.
+- Document prototype limitations.
+
+At the end of each phase, provide:
+
+1. What was implemented.
+2. Files created or modified.
+3. APIs completed.
+4. Database changes.
+5. Tests executed and their results.
+6. Known issues.
+7. Remaining tasks.
+8. The exact next development step.
+
+---
+
+# 21. PROJECT DOCUMENTATION
+
+Maintain:
+
+- Project overview.
+- Problem statement.
+- Product requirements.
+- Architecture documentation.
+- Workflow documentation.
+- Database design.
+- API documentation.
+- Security design.
+- Installation guide.
+- Environment configuration.
+- Testing guide.
+- Deployment guide.
+- Prototype limitations.
+- Future integration roadmap.
+
+Use professional, familiar banking terminology.
+
+---
+
+# 22. STRICT RULES
+
+1. Preserve the original SecureCross concept.
+2. Do not turn the project into a different banking product.
+3. Do not remove the non-home-branch to home-branch workflow.
+4. Do not remove the home-branch approval authority.
+5. Keep face verification, liveness detection and additional biometric verification within the identity-verification stage.
+6. Keep the mock biometric adapter clearly labelled until a real provider is integrated.
+7. Do not claim real bank integration when only simulation exists.
+8. Do not claim production readiness without evidence.
+9. Do not invent customers, banks, branches, statistics, approvals or transaction history.
+10. Do not trust frontend authorization states.
+11. Do not expose sensitive customer data.
+12. Do not use fake camera streams or artificial verification success.
+13. Do not mark a transaction complete merely because it was approved.
+14. Do not change the technology stack without explaining the reason and obtaining approval.
+15. Do not destroy existing data during development.
+16. Do not introduce unrelated modules that do not support the defined product.
+17. Do not use confusing banking terminology.
+18. Do not present the proposed ₹50,000 limit as a universal entitlement.
+19. Do not claim that SecureCross replaces existing cardless withdrawal services.
+20. Do not use or depend on any previous GitHub repository, previous project codebase or previous deployment.
+
+**IMPORTANT: Build SecureCross as a completely new project from scratch in a new, empty project directory and a new repository. Do not clone, inspect, import, copy, reuse or depend on the previous SecureCross GitHub repository.**
+
+---
+
+# 23. EXPECTED FINAL OUTCOME
+
+The final outcome should be a professional, demonstrable SecureCross prototype that clearly shows:
+
+- The problem being addressed.
+- The customer and branch workflow.
+- Live identity-verification interfaces.
+- Home-branch validation and approval.
+- Secure cross-branch request routing.
+- Final transaction authorization.
+- Successful and rejected scenarios.
+- Branch-specific dashboards.
+- Audit history.
+- Security architecture.
+- A clear distinction between simulated and real integrations.
+
+The project must be technically credible, understandable to banking professionals and suitable for demonstration to startup mentors, incubators, potential banking partners and technical evaluators.
+
+## FINAL INSTRUCTION
+
+Before writing code, first understand the complete project requirements and present:
+
+1. Your understanding of SecureCross.
+2. The problem and target users.
+3. The complete workflow.
+4. The proposed architecture.
+5. The database design.
+6. The module breakdown.
+7. The development phases.
+8. The security risks and limitations.
+
+Wait for my approval before starting implementation.
+
+Then build the project phase by phase, testing each major module before proceeding to the next one.
+
+**Do not change the original concept. Build SecureCross from scratch.**

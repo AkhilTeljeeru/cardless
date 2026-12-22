@@ -1,47 +1,66 @@
-# SecureCross V2.1 — Cross-Branch Identity Verification & Multi-Bank Directory
+# SecureCross V2.8 — Cross-Branch Cardless Withdrawal, Home Branch Approval & Real-Time Notifications
 
-SecureCross is an academic banking-security prototype demonstrating cardless cash withdrawal authorization at a non-home branch, extended in **V2.1** with a multi-bank onboarding module, approved public bank directory, controlled platform-administrator review, tenant-scoped memberships, and immutable bank-specific audit history.
+SecureCross is an academic banking-security prototype demonstrating cardless cash withdrawal authorization at a non-home branch, with multi-bank onboarding, an approved bank directory, honest camera/biometric verification gating, a connected **Home Branch Approval Dashboard**, and real-time **WebSocket notifications** (`/ws/notifications`) with polling fallback.
 
-## What Changed in V2.1
+## What Changed Through V2.8
 
-- Removed the **Docs & ERD** navigation item from the application UI.
-- Removed the **five-step secure workflow panel** from the Dashboard and replaced the space with real operational metrics, recent withdrawal activity, approved bank directory snapshot, branch decision chart, and governance control summary.
-- Added **Banks Directory** with:
-  - Public directory displaying **only Approved** banks and their active authorized branches.
-  - Restricted bank onboarding application form (`Draft` -> `Submitted` -> `Under Review` -> `Additional Information Required` -> `Approved` / `Rejected` / `Suspended`).
-  - Secure document metadata storage with SHA-256 verification (no raw files, secrets, customer credentials, or biometric data).
-  - Controlled platform-administrator review interface recording approving administrator and decision timestamp (auto-approval is strictly blocked).
-  - Strict separation between **directory listing approval** and **live banking integration authorization** (all real banking integrations remain `DISABLED`).
-  - Bank-specific user memberships (`bank_admin`, `branch_operator`, `compliance_auditor`, `integration_lead`) and bank-specific immutable audit logs.
-- Preserved the exact **SecureCross 5-step withdrawal workflow**, ₹50,000 configurable prototype daily limit, Transaction History, Security Audit, and Security Lab.
+- **Navigation & Dashboard**:
+  - Removed **Security Lab** and **Docs & ERD** from visible navigation (underlying source files and documentation remain in the repository).
+  - Removed the **5-STEP SECURE WORKFLOW** panel from the Dashboard.
+  - Added **Home Branch** dashboard with overview KPIs, Pending Applications, Approved History, Rejected History, searchable/filterable Transaction History, immutable timeline events, confirmation dialog for approvals, and mandatory rejection rationale.
+- **V2.8 Clean Light Theme & Mobile Responsiveness**:
+  - `#F5F7FB` canvas, `#FFFFFF` cards/sidebar/header, `#2563EB` primary blue, `#172554` primary text, `#64748B` secondary text, `#E2E8F0` borders, `#16A34A` / `#D97706` / `#DC2626` semantic statuses.
+  - `Inter` UI typography + `IBM Plex Mono` for IDs, codes, SWIFT/BIC, hashes, and tabular currency/timestamps.
+  - Responsive layout (`320px–1920px`) with zero horizontal overflow, mobile drawer navigation, card fallbacks for tables, and touch-friendly controls.
+- **Empty Initial States & Dynamic Banks**:
+  - Zero hardcoded/preselected banks, branches, or customer cards on initial load (`"No banks registered yet."`, `"No branch selected"`, `"No visiting branch selected."`, `"Customer identity has not been verified."`).
+  - Dynamic visiting branch selector loads only **Approved** banks and **Active** branches from Firestore.
+  - Explicit admin-only **Seed Dev Test Data** and **Reset Data** controls inside the profile footer.
+- **Fixed Camera Preview & Honest Verification**:
+  - `<video>` stays permanently mounted in the DOM (never `display:none` before `srcObject`), uses `autoPlay muted playsInline`, awaits `loadedmetadata` and `video.play()`, verifies `videoWidth > 0 && videoHeight > 0`, prefers front-facing camera with fallback, and cleans up tracks on Stop/Retry/unmount.
+  - Honest reporting distinguishes `NOT_CONFIGURED` (InsightFace/ArcFace & liveness models absent) from explicit `SIMULATED_MOCK` development testing.
+  - Unverified attempts keep all customer details hidden and display only an in-memory `"Unverified verification attempt"` preview.
+- **Real-Time WebSocket Notifications Fix (`/ws/notifications`)**:
+  - Root cause of 404 on `wss://<static-frontend>/ws/notifications`: (1) the Node server previously ran plain HTTP Express without a `WebSocketServer` mounted at `/ws/notifications`, and (2) static frontend hosts (e.g. Vercel) do not natively terminate persistent FastAPI WebSockets.
+  - Fixed by attaching `WebSocketServer` (`ws`) directly to `http.createServer(app)` in `server.ts` at `/ws/notifications`, adding matching FastAPI `@app.websocket("/ws/notifications")` in `backend/app/api/v1/notifications.py`, and resolving the WS URL dynamically via `VITE_WS_URL` → `VITE_API_BASE_URL` → same-origin with exponential backoff and authenticated polling fallback.
+- **npm Build Alignment**:
+  - Upgraded `esbuild` to `^0.28.2` to align with `vite` `^8.3.0`, and added `Dockerfile` and `backend/Dockerfile`.
 
-## Running the Live Prototype
+## Environment Variables
+
+See `.env.example`:
+
+- `VITE_API_BASE_URL` — Optional hosted backend base URL (e.g. `https://api.example.com`) when frontend is hosted separately (e.g. Vercel).
+- `VITE_WS_URL` — Optional explicit WebSocket URL (e.g. `wss://api.example.com/ws/notifications`).
+- `FACE_MATCHING_MODEL_CONFIGURED` — Set `true` only when real InsightFace/ArcFace inference is wired server-side.
+- `LIVENESS_MODEL_CONFIGURED` — Set `true` only when an anti-spoofing liveness SDK/model is wired server-side.
+
+## Running & Verifying Locally
 
 ```bash
 npm install
-npm run dev     # Starts Express (/api/v1/*) + Vite frontend on port 3000
-npm test        # Runs Vitest unit & tenant isolation tests
-npm run lint    # Type-checks TypeScript
-npm run build   # Builds production bundle
+npm run dev     # Express + /ws/notifications WebSocket + Vite frontend on port 3000
+npm test        # Vitest unit, tenant isolation, Home Branch & WS URL tests
+npm run lint    # TypeScript type-check (tsc --noEmit)
+npm run build   # Production build
 ```
 
-## Locked V2.0/V2.1 Reference Stack (`backend/` + `compose.yaml`)
+## Reference Python/FastAPI/PostgreSQL Stack (`backend/`)
 
-The workspace also includes the PostgreSQL 16 + FastAPI + SQLAlchemy + Alembic reference implementation:
-
-- `backend/migrations/versions/001_v2_core_schema.py` — V2.0 core schema
-- `backend/migrations/versions/002_v2_1_multi_bank_onboarding.py` — V2.1 multi-bank onboarding, directory, branches, document metadata, memberships, and bank audit events
-- `backend/app/models/multi_bank.py` — SQLAlchemy ORM models
-- `backend/app/schemas/multi_bank.py` — Pydantic v2 schemas and transition maps (`extra="forbid"`)
-- `backend/app/api/v1/banks.py` — FastAPI V2.1 router with tenant access guards
-- `backend/tests/test_multi_bank_isolation.py` — Pytest tenant isolation and lifecycle tests
-
-```bash
-docker compose up --build
-```
+- `backend/migrations/versions/001_v2_core_schema.py`
+- `backend/migrations/versions/002_v2_1_multi_bank_onboarding.py`
+- `backend/migrations/versions/003_v2_8_home_branch_notifications.py`
+- `backend/app/models/multi_bank.py`
+- `backend/app/schemas/multi_bank.py`
+- `backend/app/api/v1/banks.py`
+- `backend/app/api/v1/applications.py`
+- `backend/app/api/v1/verification.py`
+- `backend/app/api/v1/notifications.py`
+- `backend/app/main.py`
+- `backend/Dockerfile` & root `Dockerfile`
 
 ## Simulated vs Implemented Notice
 
-- **Implemented**: React/TypeScript UI, Express `/api/v1/*` validation/signing/replay-prevention APIs, Firestore persistence with hardened `firestore.rules`, bank application lifecycle enforcement, SHA-256 document metadata checks, tenant isolation, PostgreSQL Alembic migrations, FastAPI schemas/routes, and automated tests.
-- **Simulated**: Face matching, liveness detection, additional biometric adapter (`SIMULATED_MOCK`), home-branch identity service, and synthetic customer balances.
-- **Disabled**: All real core-banking integrations and production payment rails remain `DISABLED` until formally authorized and configured.
+- **Implemented**: React/TypeScript V2.8 light-theme UI, Express `/api/v1/*` + `/ws/notifications` WebSocket server, Firestore persistence + hardened `firestore.rules`, live camera preview lifecycle, Home Branch approval workflow & immutable timelines, tenant isolation, SHA-256 document metadata checks, reference FastAPI/Alembic backend, and Vitest tests.
+- **Simulated**: Face matching, liveness detection, additional biometric verification (`SIMULATED_MOCK` dev mode only), Home Branch customer identity lookup, and synthetic balances.
+- **Not Configured / Disabled**: Real InsightFace/ArcFace matching, production anti-spoofing models, and live core-banking integrations (`DISABLED`).

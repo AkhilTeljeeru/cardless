@@ -1,0 +1,908 @@
+# SECURECROSS – COMPLETE MASTER DEVELOPMENT, DEBUGGING AND INTEGRATION PROMPT
+
+## ROLE
+
+Act as a Senior Full-Stack Software Architect, FinTech Systems Engineer, FastAPI Backend Developer, React + TypeScript Engineer, PostgreSQL Database Architect, WebSocket Specialist, Application Security Engineer and DevOps Engineer.
+
+Your responsibility is to inspect, debug, improve and complete my existing project:
+
+**SecureCross – Secure Cross-Branch Withdrawal System**
+
+The objective is to turn the existing application into a properly integrated, secure and demonstrable working prototype without changing its original concept, architecture or locked technology stack.
+
+---
+
+# 1. CRITICAL DEVELOPMENT INSTRUCTIONS
+
+Follow these instructions throughout development:
+
+1. First inspect the entire existing project, including frontend, backend, database, APIs, authentication, dashboards, deployment configuration and current workflow.
+2. Update the existing project. Do not create a separate application.
+3. Do not change the original project concept or locked technology stack.
+4. Do not remove or break existing functionality.
+5. Preserve the existing light theme and responsive design.
+6. Do not introduce fake bank approvals, fake customer information or predefined sample applications.
+7. Implement actual frontend-to-backend-to-database functionality, not just UI screens.
+8. Reuse existing components, models, APIs, services and authentication wherever appropriate.
+9. Do not create duplicate approval workflows.
+10. Do not silently replace broken functionality with simulated success.
+11. Do not claim that a feature works unless it has been tested.
+12. Inspect existing database migrations and preserve existing user data.
+13. Do not perform destructive database resets or delete production data.
+14. Fix the root cause of errors rather than hiding them.
+15. Do not leave incomplete placeholder implementations.
+
+Before modifying files, prepare an internal understanding of the current project architecture and identify dependencies between existing features.
+
+---
+
+# 2. ORIGINAL SECURECROSS CONCEPT
+
+SecureCross is an additional cardless withdrawal channel that complements existing banking services.
+
+It is not a replacement for debit cards, ATMs or existing core banking systems.
+
+It addresses situations where a customer needs to request a withdrawal at a non-home bank branch without having access to their physical debit card.
+
+The system uses identity verification, home-branch validation and secure transaction authorization.
+
+### Core problem
+
+A customer may visit a bank branch other than their registered home branch and require cash without having their physical debit card.
+
+SecureCross proposes an additional verification-based withdrawal channel for this situation.
+
+### Main objectives
+
+- Provide an additional withdrawal option when a physical debit card is unavailable.
+- Enable secure cross-branch customer verification.
+- Connect the non-home branch with the customer's registered home branch.
+- Use combined face verification, liveness detection and additional biometric verification.
+- Allow the home branch to validate and approve or reject the withdrawal application.
+- Maintain secure transaction authorization and application tracking.
+- Support auditability and controlled information access.
+
+---
+
+# 3. LOCKED TECHNOLOGY STACK
+
+Do not replace or unnecessarily modify the existing stack.
+
+### Frontend
+- React
+- TypeScript
+- Vite
+
+### Backend
+- Python
+- FastAPI
+
+### Database
+- PostgreSQL
+- SQLAlchemy
+- Alembic
+- Pydantic
+
+### Identity verification and computer vision
+- OpenCV
+- InsightFace / ArcFace, subject to technical and licensing evaluation
+- Liveness / presentation attack detection
+- Replaceable additional biometric verification adapter
+
+### Authentication and authorization
+- OAuth 2.0 / OpenID Connect where configured
+- Role-Based Access Control (RBAC)
+
+### Deployment
+- Docker
+- Docker Compose
+- Existing Vercel frontend deployment
+- Existing backend hosting configuration, after inspection
+
+### Testing
+- Pytest
+- HTTPX
+- Vitest
+- React Testing Library
+
+Do not introduce another frontend framework, backend framework or database.
+
+---
+
+# 4. LOCKED END-TO-END SECURECROSS WORKFLOW
+
+Preserve the following business workflow.
+
+### Stage 1: Customer visits the Non-Home Branch
+
+The customer visits a participating bank's non-home branch.
+
+The operator initiates a withdrawal application.
+
+The application must capture the necessary request information, including:
+
+- Customer identification reference
+- Registered bank
+- Home branch
+- Current visiting non-home branch
+- Requested withdrawal amount
+- Application timestamp
+- Requesting operator
+- Application reference number
+
+Do not expose confidential customer information before the required verification and authorization checks.
+
+### Stage 2: Combined identity verification
+
+Implement the required identity verification stage:
+
+1. Live face capture.
+2. Face matching against an authorized enrolled reference.
+3. Liveness detection / presentation attack detection.
+4. Additional biometric verification through the replaceable biometric adapter.
+
+The additional biometric verification is part of this combined identity verification stage, not an unrelated separate approval workflow.
+
+Clearly distinguish:
+
+- Face detection
+- Face matching
+- Liveness verification
+- Additional biometric verification
+
+The prototype currently does not have a real biometric provider.
+
+Use a clearly labelled mock biometric adapter until a real provider is obtained.
+
+Never represent mock biometric verification as real biometric validation.
+
+If the required model, provider or service is unavailable, show an appropriate status such as Not Configured or Simulation Mode.
+
+### Stage 3: Secure request routing
+
+After the required checks, the backend securely routes the withdrawal application to the customer's registered home branch.
+
+Validate the relationship between the customer, bank and home branch on the backend.
+
+### Stage 4: Home Branch validation and approval
+
+The registered home branch is the responsible approval authority.
+
+The Home Branch dashboard must provide an operational interface for authorised staff.
+
+It must display:
+
+- Pending applications
+- Customer identification details permitted by the verification and access policy
+- Masked account information
+- Account type and status
+- Registered home branch
+- Requesting non-home branch
+- Requested withdrawal amount
+- Face matching result
+- Liveness result
+- Additional biometric result
+- Relevant security checks
+- Application timestamp
+- Application reference number
+
+Authorised Home Branch staff must be able to:
+
+- Open an application.
+- Review verification results.
+- Validate customer and account information.
+- Review applicable transaction conditions.
+- Approve an application.
+- Reject an application.
+- Enter a mandatory rejection reason.
+- Record staff identity and decision timestamp.
+
+The approval decision must be processed by the FastAPI backend and saved in PostgreSQL.
+
+Do not implement another duplicate bank-level approval after the home branch approval.
+
+### Stage 5: Notification to Non-Home Branch
+
+After the Home Branch decision:
+
+- Notify the requesting Non-Home Branch.
+- Update the application status.
+- Display the decision and relevant permitted information.
+- Preserve the decision history.
+
+### Stage 6: Final transaction security checks
+
+An approved application must proceed through final transaction security checks.
+
+Validate:
+
+- Customer and account eligibility
+- Account status
+- Available balance, if connected to an authorised source
+- Applicable withdrawal limits
+- Branch authorization
+- Duplicate requests
+- Transaction expiry
+- Risk and security conditions
+
+Use a configurable prototype daily withdrawal policy of up to ₹50,000 per customer per calendar day.
+
+This is a prototype configuration, not a universal bank entitlement.
+
+Enforce the limit atomically on the backend to prevent concurrent requests from exceeding it.
+
+### Stage 7: Withdrawal status
+
+Maintain separate states:
+
+- Application Submitted
+- Verification In Progress
+- Verification Failed
+- Pending Home Branch Approval
+- Approved
+- Rejected
+- Final Transaction Authorized
+- Withdrawal Completed
+- Expired
+- Cancelled
+
+An approved application must not automatically be represented as a completed cash withdrawal.
+
+Only record Withdrawal Completed when the corresponding transaction operation has actually completed.
+
+---
+
+# 5. HOME BRANCH DASHBOARD
+
+Inspect the existing dashboard and complete the Home Branch operational interface.
+
+### Overview
+
+Display real database-derived statistics:
+
+- Pending applications
+- Approved applications
+- Rejected applications
+- Applications requiring attention
+- Completed withdrawals
+- Total authorised withdrawal amount
+
+Do not use hardcoded statistics.
+
+### Pending Applications
+
+Display real pending applications routed to the authenticated user's authorised Home Branch.
+
+Provide:
+
+- Application reference
+- Customer reference
+- Masked account number
+- Requesting branch
+- Requested amount
+- Verification results
+- Submission timestamp
+- Current status
+
+### Application Details
+
+Provide a secure application detail view.
+
+Show only information the authenticated Home Branch user is authorised to access.
+
+### Approval and rejection
+
+Implement actual backend actions.
+
+Approval:
+- Validate application state.
+- Validate staff permissions.
+- Record decision.
+- Record staff identity.
+- Record timestamp.
+- Persist the decision.
+- Notify the Non-Home Branch.
+
+Rejection:
+- Require a rejection reason.
+- Validate application state.
+- Record staff identity.
+- Record timestamp.
+- Persist the rejection.
+- Notify the Non-Home Branch.
+
+Prevent duplicate approval or rejection actions.
+
+### History
+
+Include:
+
+- Approved applications
+- Rejected applications
+- Completed transactions
+- Application timeline
+- Decision history
+- Audit history
+
+All history must come from PostgreSQL.
+
+---
+
+# 6. CRITICAL WEBSOCKET 404 ERROR – FIX REQUIRED
+
+The deployed SecureCross dashboard currently displays repeated browser-console errors:
+
+```text
+WebSocket connection to
+'wss://secure-cross.vercel.app/ws/notifications'
+failed:
+
+Error during WebSocket handshake:
+Unexpected response code: 404
+```
+
+This issue must be investigated and resolved.
+
+### Primary objective
+
+Identify why the frontend is attempting to connect to:
+
+`wss://secure-cross.vercel.app/ws/notifications`
+
+and why the server responds with HTTP 404.
+
+Do not merely suppress the error or hide the console messages.
+
+### 6.1 Inspect frontend WebSocket implementation
+
+Inspect:
+
+- Notification service
+- WebSocket hooks
+- Connection initialization
+- URL construction
+- API base URL
+- Environment variables
+- Authentication
+- Reconnection logic
+- Duplicate connections
+- Component lifecycle
+- Disconnect cleanup
+
+Determine whether the frontend is using the correct backend address.
+
+Do not assume the frontend Vercel URL is also the FastAPI backend URL.
+
+### 6.2 Inspect backend WebSocket routing
+
+Inspect:
+
+- FastAPI main application
+- WebSocket router
+- Route registration
+- URL prefixes
+- Authentication dependencies
+- Connection manager
+- Event handling
+- Disconnect cleanup
+- Deployment startup configuration
+
+Verify whether `/ws/notifications` exists.
+
+If the endpoint exists under a different path, correct the frontend configuration.
+
+If it is missing, implement it using the existing backend architecture.
+
+Do not create duplicate endpoints unnecessarily.
+
+### 6.3 Verify deployment architecture
+
+The frontend currently uses:
+
+`https://secure-cross.vercel.app`
+
+Determine where the FastAPI backend is actually hosted.
+
+If it is deployed separately:
+
+- Configure the correct backend HTTPS address.
+- Construct the corresponding WebSocket URL.
+- Use `wss://` for production HTTPS deployments.
+- Confirm that the hosting platform supports persistent WebSocket connections.
+- Configure permitted origins.
+- Configure secure authentication.
+- Verify that the backend endpoint is publicly reachable.
+
+If the current hosting platform does not support the required persistent connection, identify the limitation and recommend a compatible deployment configuration while preserving the locked stack.
+
+Do not invent a backend URL.
+
+Do not assume that adding a Vercel rewrite automatically provides persistent WebSocket support.
+
+### 6.4 WebSocket connection reliability
+
+Implement:
+
+- Authenticated connections
+- Branch-specific subscriptions
+- User-specific notification routing
+- Proper connection lifecycle management
+- Disconnect cleanup
+- Exponential backoff reconnection
+- Retry limits
+- Connection state indicators
+- Expired-token handling
+- Duplicate connection prevention
+- Structured server-side error logging
+
+Do not expose authentication tokens in logs.
+
+### 6.5 Real-time event workflow
+
+The following must work:
+
+1. Non-Home Branch submits an application.
+2. Backend validates and saves it.
+3. Home Branch receives a notification.
+4. Pending application appears on the Home Branch dashboard.
+5. Home Branch reviews and approves/rejects.
+6. Backend persists the decision.
+7. Non-Home Branch receives a notification.
+8. Both dashboards display the updated status.
+
+Notifications must originate from actual backend events.
+
+Do not create fake frontend notifications.
+
+### 6.6 Fallback behaviour
+
+If WebSockets are unavailable:
+
+- Show a clear connection status.
+- Use authenticated notification polling as a controlled fallback if appropriate.
+- Avoid endless reconnection attempts.
+- Do not falsely indicate that real-time communication is connected.
+
+Persistent application records must remain available even when the WebSocket connection is interrupted.
+
+---
+
+# 7. FRONTEND AND DASHBOARD REQUIREMENTS
+
+Preserve the existing SecureCross visual design.
+
+### Theme
+
+Use the existing light theme.
+
+Maintain:
+
+- Light backgrounds
+- White content panels
+- Clear typography
+- Blue primary actions
+- Green success states
+- Amber warning states
+- Red error states
+- Accessible contrast
+- Consistent spacing
+
+Do not introduce a dark theme.
+
+### Responsive design
+
+Verify:
+
+- Desktop
+- Laptop
+- Tablet
+- Mobile
+
+Fix horizontal overflow, clipped buttons, broken tables, inaccessible menus and incorrectly sized camera components.
+
+### Dashboard accuracy
+
+All dashboard figures must be obtained from backend APIs.
+
+Do not display preset sample data.
+
+If no bank, branch, customer or application records exist, show a clean empty state.
+
+### Navigation
+
+Preserve required project functionality.
+
+Do not remove features unless they are explicitly identified as obsolete or prohibited by the existing project requirements.
+
+---
+
+# 8. BANK AND BRANCH DIRECTORY
+
+Inspect and improve the existing bank directory.
+
+Allow authorised institutions to submit their bank and branch information through the existing registration workflow.
+
+Requirements:
+
+- Bank name
+- Institution information
+- Branch name
+- Branch address
+- Branch identifier where applicable
+- Contact information
+- Registration status
+
+Support appropriate review and approval before an institution or branch becomes eligible for SecureCross operations.
+
+Do not fabricate bank registration or approval status.
+
+Do not prepopulate fake banks or branches.
+
+The following dashboard fields must initially be empty when no valid branch is configured:
+
+- Current Visiting Branch (Non-Home)
+- Home Branch
+
+Populate them only using authorised registered branch information.
+
+---
+
+# 9. CUSTOMER PRIVACY AND IDENTIFICATION
+
+The Synthetic Customer Identification & Privacy Guard must not display sample customer records.
+
+Before successful required verification:
+
+- Keep customer details hidden.
+- Do not display invented customer names.
+- Do not reveal account numbers.
+- Do not expose unrelated customer information.
+
+After successful verification and authorised backend validation:
+
+- Display permitted customer details.
+- Mask sensitive account information.
+- Record the verification event.
+
+For failed verification:
+
+- Show a neutral failure message.
+- Do not label the person a criminal or fraudster based solely on a failed check.
+- Keep customer information protected.
+
+Evidence capture must follow consent, lawful processing, encryption, access control and retention requirements.
+
+Use synthetic fixtures only in isolated automated tests.
+
+---
+
+# 10. CAMERA AND FACE VERIFICATION
+
+Inspect the complete camera implementation.
+
+The browser must use the real camera through `navigator.mediaDevices.getUserMedia()`.
+
+Verify:
+
+- Camera permission
+- Video stream creation
+- Video element attachment through `srcObject`
+- Video metadata loading
+- Successful playback
+- Camera selection
+- Camera error handling
+- Stream cleanup
+- Permission denial
+- Device unavailability
+
+The UI must not display Camera Ready until the actual video stream is attached and playing.
+
+If the camera viewport is blank, investigate the actual stream and browser console.
+
+Do not simply change the displayed camera status.
+
+Separate:
+
+- Camera connected
+- Face detected
+- Face matched
+- Liveness verified
+- Additional biometric verified
+
+Never report a successful verification unless the underlying verification process actually succeeded.
+
+---
+
+# 11. BACKEND AND DATABASE INTEGRATION
+
+Inspect all existing models, schemas, services, routes and migrations.
+
+Ensure:
+
+- Correct SQLAlchemy relationships
+- Correct PostgreSQL constraints
+- Proper foreign keys
+- Valid application state transitions
+- Transactional approval/rejection
+- Atomic withdrawal limit enforcement
+- Persistent notifications
+- Audit records
+- Correct timestamps
+- Proper database error handling
+- Secure API validation
+
+Use Alembic migrations for schema changes.
+
+Do not reset the database to fix migration problems.
+
+All critical operations must be backend-authoritative.
+
+Never trust frontend-supplied values such as:
+
+- `verified=true`
+- `approved=true`
+- `branch_id`
+- `customer_id`
+- `withdrawal_completed=true`
+
+Revalidate them on the backend.
+
+---
+
+# 12. SECURITY REQUIREMENTS
+
+Implement or verify:
+
+- Authentication
+- Role-Based Access Control
+- Branch-level authorization
+- Secure session handling
+- Password and token security
+- Input validation
+- Rate limiting where appropriate
+- Replay prevention
+- Duplicate transaction prevention
+- Short-lived transaction authorization
+- Audit logging
+- Sensitive data masking
+- Secure transport
+- Server-side validation
+
+A withdrawal authorization token, where implemented, must be short-lived and bound to the relevant customer, application, branch, requested amount and transaction context.
+
+Required security checks must fail closed when critical verification or authorization services are unavailable.
+
+Do not expose sensitive information through logs, notifications or unauthorised APIs.
+
+---
+
+# 13. TESTING REQUIREMENTS
+
+Run actual automated and integration tests.
+
+### Backend tests
+
+- Authentication
+- Role authorization
+- Branch access restrictions
+- Application creation
+- Verification status handling
+- Home Branch routing
+- Approval
+- Rejection
+- Mandatory rejection reason
+- Duplicate decision prevention
+- Withdrawal limit enforcement
+- Notification persistence
+- WebSocket connection
+- WebSocket authentication
+- WebSocket notification delivery
+- Disconnect/reconnect behaviour
+
+### Frontend tests
+
+- Login and role-specific dashboard
+- Application submission
+- Home Branch pending applications
+- Approval and rejection
+- Real-time status changes
+- Camera initialization
+- Camera permission failure
+- Responsive layout
+- Empty states
+- Error states
+
+### Security tests
+
+- Unauthorised branch access
+- Customer data exposure
+- Invalid application transitions
+- Replay attempts
+- Duplicate requests
+- Concurrent withdrawal requests
+- Expired tokens
+- Unauthenticated WebSocket access
+
+### End-to-end tests
+
+Test this entire scenario:
+
+1. Create or use an authorised test bank and branch in an isolated test environment.
+2. Create a synthetic customer fixture.
+3. Initiate a withdrawal at a different branch.
+4. Perform the configured verification process.
+5. Route the application to the correct Home Branch.
+6. Confirm Home Branch notification.
+7. Approve the application.
+8. Confirm Non-Home Branch notification.
+9. Perform final transaction authorization checks.
+10. Record completion only when the transaction actually completes.
+11. Verify application history and audit records.
+
+Also test rejection and failed verification scenarios.
+
+Never create sample production customers or bank applications to demonstrate success.
+
+---
+
+# 14. DEPLOYMENT AND ENVIRONMENT CONFIGURATION
+
+Inspect existing deployment files:
+
+- package.json
+- package-lock.json
+- requirements.txt or pyproject.toml
+- Dockerfile
+- docker-compose.yml
+- Vercel configuration
+- Environment files
+- FastAPI startup command
+- Database connection configuration
+
+Verify:
+
+- Frontend build
+- Backend startup
+- Database connectivity
+- Migration execution
+- API health endpoint
+- CORS configuration
+- WebSocket endpoint
+- Environment-specific URLs
+- Production secrets
+
+Do not expose environment secrets.
+
+Do not commit `.env` files containing credentials.
+
+Do not use `--force` or `--legacy-peer-deps` to hide package compatibility problems.
+
+Preserve existing compatible dependency versions unless an actual dependency issue requires a carefully verified change.
+
+---
+
+# 15. DEVELOPMENT EXECUTION ORDER
+
+Work in the following sequence.
+
+### Phase 1 – Complete inspection
+
+- Inspect repository structure.
+- Understand existing architecture.
+- Identify broken functionality.
+- Identify missing integrations.
+- Identify deployment problems.
+- Create a list of critical and non-critical issues.
+
+### Phase 2 – Fix critical errors
+
+- Fix backend startup issues.
+- Fix frontend runtime errors.
+- Fix API routing.
+- Fix database problems.
+- Fix authentication and authorization errors.
+- Fix the WebSocket 404 root cause.
+
+### Phase 3 – Complete the workflow
+
+- Complete Non-Home Branch application submission.
+- Complete combined identity verification integration.
+- Complete Home Branch routing.
+- Complete Home Branch dashboard.
+- Complete approval and rejection.
+- Complete notification delivery.
+- Complete final transaction checks.
+- Complete application and transaction tracking.
+
+### Phase 4 – Security and privacy
+
+- Verify RBAC.
+- Verify branch restrictions.
+- Verify data masking.
+- Verify transaction security.
+- Verify audit logging.
+- Verify privacy handling.
+
+### Phase 5 – Testing
+
+- Run backend tests.
+- Run frontend tests.
+- Run integration tests.
+- Run end-to-end tests.
+- Test deployment.
+- Resolve all critical failures.
+
+### Phase 6 – Final verification
+
+Confirm the deployed application works, not just the local development version.
+
+Do not mark an issue fixed based only on code changes.
+
+---
+
+# 16. STRICT RULES AGAINST FAKE IMPLEMENTATIONS
+
+Never:
+
+- Simulate a successful WebSocket connection.
+- Display fake Home Branch notifications.
+- Display hardcoded dashboard statistics.
+- Automatically approve withdrawal requests.
+- Mark an application completed immediately after approval.
+- Pretend mock biometrics are real.
+- Pretend a bank has authorised SecureCross.
+- Insert sample customer records into production.
+- Bypass backend authorization.
+- Hide real errors to make the dashboard look functional.
+
+If an external integration is unavailable, clearly label its status and document the remaining requirement.
+
+---
+
+# 17. FINAL DEVELOPMENT REPORT
+
+After completing the work, provide a detailed report containing:
+
+1. Existing project architecture discovered.
+2. Issues identified.
+3. Root cause of the WebSocket 404 error.
+4. Files modified.
+5. Database changes and migrations.
+6. Backend improvements.
+7. Frontend improvements.
+8. Home Branch workflow implementation.
+9. Notification implementation.
+10. Security improvements.
+11. Tests executed.
+12. Actual test results.
+13. Production deployment changes.
+14. Required environment variables.
+15. Remaining external integrations.
+16. Remaining known limitations.
+17. Exact instructions to deploy and verify.
+
+Clearly classify each feature as:
+
+- Implemented and tested
+- Implemented but not fully tested
+- Simulated for prototype
+- Not implemented
+- Requires an external provider or banking partner
+
+Do not claim complete success if any critical tests are failing.
+
+---
+
+# FINAL OBJECTIVE
+
+Complete the existing SecureCross application as a properly integrated, secure, responsive and demonstrable cross-branch withdrawal prototype.
+
+The essential workflow must remain:
+
+**Non-Home Branch → Live Face + Liveness + Additional Biometric Verification → Secure Identity Check → Home Branch Validation and Approval/Rejection → Non-Home Branch Notification → Final Transaction Security Checks → Withdrawal Authorization and Tracking.**
+
+The WebSocket 404 issue must be resolved at its actual root cause so that the Home Branch and Non-Home Branch can communicate through authenticated, reliable notification services.
+
+Preserve the original SecureCross concept, existing project architecture, locked technology stack, existing data and required functionality throughout development.
+
+Start by inspecting the complete existing repository before making changes.

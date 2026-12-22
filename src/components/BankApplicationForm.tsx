@@ -157,7 +157,7 @@ export const BankApplicationForm: React.FC<BankApplicationFormProps> = ({
           onChange={(e) => update(name, e.target.value as BankApplicationInput[typeof name])}
           placeholder={opts?.placeholder}
           className={`w-full px-3 py-2 text-sm bg-white border rounded-md ${
-            err ? 'border-red-400 focus:outline-red-600' : 'border-slate-300 focus:border-[#0F4C81]'
+            err ? 'border-red-400 focus:outline-red-600' : 'border-slate-300 focus:border-[#2563EB]'
           }`}
         />
         {err && <p className="text-xs text-red-700 mt-1">{err}</p>}
@@ -168,7 +168,7 @@ export const BankApplicationForm: React.FC<BankApplicationFormProps> = ({
   return (
     <div className="bg-white border border-slate-200 rounded-lg p-6 space-y-6">
       <div className="flex items-start gap-3 bg-slate-50 border border-slate-200 rounded-md p-4 text-xs text-slate-700">
-        <ShieldCheck className="w-4 h-4 text-[#0F4C81] shrink-0 mt-0.5" aria-hidden="true" />
+        <ShieldCheck className="w-4 h-4 text-[#2563EB] shrink-0 mt-0.5" aria-hidden="true" />
         <div>
           <p className="font-semibold text-slate-900">Controlled Onboarding &amp; Data-Minimization Policy</p>
           <p className="mt-0.5">
@@ -313,7 +313,7 @@ export const BankApplicationForm: React.FC<BankApplicationFormProps> = ({
           type="button"
           disabled={saving}
           onClick={() => handleSubmit('Submitted')}
-          className="px-5 py-2 text-sm font-medium text-white bg-[#0F4C81] rounded-md hover:bg-[#0B3A63] disabled:opacity-60 transition-colors"
+          className="px-5 py-2 text-sm font-medium text-white bg-[#2563EB] rounded-md hover:bg-[#1D4ED8] disabled:opacity-60 transition-colors"
         >
           {saving ? 'Submitting...' : 'Submit for Review'}
         </button>

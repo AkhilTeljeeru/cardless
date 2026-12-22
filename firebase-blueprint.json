@@ -320,6 +320,129 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["eventId", "ownerUid", "actorEmail", "eventType", "outcome", "reasonCode", "detail", "createdAt"]
+    },
+    "WithdrawalApplication": {
+      "title": "WithdrawalApplication",
+      "description": "Cross-branch withdrawal application routed from Non-Home Branch to Home Branch for approval.",
+      "type": "object",
+      "properties": {
+        "applicationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "transactionRef": { "type": "string", "minLength": 4, "maxLength": 64 },
+        "submitterUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "submitterEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "requestingBankId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "requestingBankName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "requestingBranchId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "requestingBranchCode": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "requestingBranchName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "homeBankName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "homeBranchId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "homeBranchCode": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "homeBranchName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "customerRef": { "type": "string", "minLength": 3, "maxLength": 64 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "maskedAccountNumber": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "accountType": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "accountStatus": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "requestedAmount": { "type": "number" },
+        "dailyLimitPolicy": { "type": "number" },
+        "faceResult": { "type": "string", "enum": ["PASS", "FAIL", "NOT_CONFIGURED"] },
+        "livenessResult": { "type": "string", "enum": ["PASS", "FAIL", "NOT_CONFIGURED"] },
+        "biometricResult": { "type": "string", "enum": ["PASS", "FAIL", "NOT_CONFIGURED"] },
+        "verificationMode": { "type": "string", "enum": ["SIMULATED_MOCK", "HARDWARE_REQUIRED"] },
+        "homeBranchValidation": { "type": "string", "enum": ["VERIFIED", "FAILED"] },
+        "riskStatus": { "type": "string", "enum": ["LOW", "ELEVATED"] },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Identity Verification Pending",
+            "Home-Branch Validation Pending",
+            "Home-Branch Validation Failed",
+            "Pending Home-Branch Approval",
+            "Home-Branch Approved",
+            "Home-Branch Rejected",
+            "Final Transaction Authorization Pending",
+            "Withdrawal Authorized",
+            "Withdrawal Rejected",
+            "Expired",
+            "Cancelled"
+          ]
+        },
+        "decisionByUid": { "type": "string", "maxLength": 128 },
+        "decisionByEmail": { "type": "string", "maxLength": 160 },
+        "decisionTimestamp": { "type": "string", "maxLength": 64 },
+        "decisionReason": { "type": "string", "maxLength": 500 },
+        "tokenJti": { "type": "string", "maxLength": 128 },
+        "finalTransactionStatus": { "type": "string", "enum": ["PENDING", "AUTHORIZED", "REDEEMED", "REJECTED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "applicationId",
+        "transactionRef",
+        "submitterUid",
+        "submitterEmail",
+        "requestingBankId",
+        "requestingBankName",
+        "requestingBranchId",
+        "requestingBranchCode",
+        "requestingBranchName",
+        "homeBankName",
+        "homeBranchId",
+        "homeBranchCode",
+        "homeBranchName",
+        "customerId",
+        "customerRef",
+        "customerName",
+        "maskedAccountNumber",
+        "accountType",
+        "accountStatus",
+        "requestedAmount",
+        "dailyLimitPolicy",
+        "faceResult",
+        "livenessResult",
+        "biometricResult",
+        "verificationMode",
+        "homeBranchValidation",
+        "riskStatus",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ApplicationTimelineEvent": {
+      "title": "ApplicationTimelineEvent",
+      "description": "Immutable timeline event under a withdrawal application.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventType": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "status": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "actorEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 3, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventId", "applicationId", "eventType", "status", "actorEmail", "description", "createdAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Scoped in-app notification for Home Branch and Non-Home Branch operators.",
+      "type": "object",
+      "properties": {
+        "notificationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipientUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "targetBranchId": { "type": "string", "maxLength": 128 },
+        "targetRole": { "type": "string", "enum": ["home_branch", "non_home_branch", "platform_admin"] },
+        "applicationId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "severity": { "type": "string", "enum": ["info", "success", "warning", "error"] },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["notificationId", "recipientUid", "targetBranchId", "targetRole", "title", "message", "severity", "read", "createdAt"]
     }
   },
   "firestore": {
@@ -358,6 +481,18 @@
     "/audit_events/{eventId}": {
       "schema": { "$ref": "#/entities/SecurityAuditEvent" },
       "description": "Immutable SecureCross security audit trail."
+    },
+    "/withdrawal_applications/{appId}": {
+      "schema": { "$ref": "#/entities/WithdrawalApplication" },
+      "description": "Home Branch approval workflow applications routed from verified Non-Home Branch submissions."
+    },
+    "/withdrawal_applications/{appId}/history/{eventId}": {
+      "schema": { "$ref": "#/entities/ApplicationTimelineEvent" },
+      "description": "Immutable timeline events for a withdrawal application."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "Scoped notifications with read-only status toggling."
     }
   }
 }
