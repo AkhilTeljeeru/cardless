@@ -1,0 +1,363 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Platform administrator registry keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "assignedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "assignedAt"]
+    },
+    "DirectoryBank": {
+      "title": "DirectoryBank",
+      "description": "Public approved bank directory listing. Strictly separated from live banking integration authorization.",
+      "type": "object",
+      "properties": {
+        "bankId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "legalName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "tradeName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "entityType": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "country": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "headquartersCity": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "regulatorName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "registrationNumber": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "swiftBic": { "type": "string", "minLength": 8, "maxLength": 11, "pattern": "^[A-Z0-9]{8,11}$" },
+        "officialWebsite": { "type": "string", "minLength": 8, "maxLength": 240 },
+        "officialContactEmail": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "listingStatus": { "type": "string", "enum": ["Approved", "Suspended"] },
+        "liveIntegrationStatus": { "type": "string", "enum": ["DISABLED", "PENDING_AUTHORIZATION", "AUTHORIZED_SANDBOX"] },
+        "approvedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "approvedByEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "approvedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "bankId",
+        "applicationId",
+        "legalName",
+        "tradeName",
+        "entityType",
+        "country",
+        "headquartersCity",
+        "regulatorName",
+        "registrationNumber",
+        "swiftBic",
+        "officialWebsite",
+        "officialContactEmail",
+        "listingStatus",
+        "liveIntegrationStatus",
+        "approvedByUid",
+        "approvedByEmail",
+        "approvedAt",
+        "updatedAt"
+      ]
+    },
+    "DirectoryBranch": {
+      "title": "DirectoryBranch",
+      "description": "Authorized branch belonging to an approved directory bank.",
+      "type": "object",
+      "properties": {
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bankId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "branchCode": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[A-Z0-9_\\-]+$" },
+        "branchName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "address": { "type": "string", "minLength": 5, "maxLength": 240 },
+        "routingCode": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "branchType": { "type": "string", "enum": ["Headquarters", "Full-Service", "Regional Hub", "Cross-Branch Node"] },
+        "status": { "type": "string", "enum": ["Active", "Suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["branchId", "bankId", "branchCode", "branchName", "city", "address", "routingCode", "branchType", "status", "createdAt", "updatedAt"]
+    },
+    "BankApplication": {
+      "title": "BankApplication",
+      "description": "Restricted multi-bank onboarding application isolated per tenant and platform administrators.",
+      "type": "object",
+      "properties": {
+        "applicationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "applicantEmail": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Draft",
+            "Submitted",
+            "Under Review",
+            "Additional Information Required",
+            "Approved",
+            "Rejected",
+            "Suspended"
+          ]
+        },
+        "legalName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "tradeName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "entityType": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "country": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "incorporationDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "headquartersAddress": { "type": "string", "minLength": 5, "maxLength": 240 },
+        "headquartersCity": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "regulatorName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "registrationNumber": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "regulatoryJurisdiction": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "swiftBic": { "type": "string", "minLength": 8, "maxLength": 11, "pattern": "^[A-Z0-9]{8,11}$" },
+        "officialEmail": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "officialPhone": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "officialWebsite": { "type": "string", "minLength": 8, "maxLength": 240 },
+        "authorizedRepName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "authorizedRepTitle": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "authorizedRepEmail": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "authorizedRepIdRef": { "type": "string", "minLength": 3, "maxLength": 64 },
+        "initialBranchCode": { "type": "string", "minLength": 2, "maxLength": 32, "pattern": "^[A-Z0-9_\\-]+$" },
+        "initialBranchName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "initialBranchCity": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "initialBranchAddress": { "type": "string", "minLength": 5, "maxLength": 240 },
+        "initialBranchRoutingCode": { "type": "string", "minLength": 4, "maxLength": 24 },
+        "initialBranchType": { "type": "string", "enum": ["Headquarters", "Full-Service", "Regional Hub", "Cross-Branch Node"] },
+        "techContactName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "techContactEmail": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "techContactPhone": { "type": "string", "minLength": 6, "maxLength": 32 },
+        "techIntegrationTier": { "type": "string", "enum": ["Directory Only", "Sandbox Planned", "mTLS Planned"] },
+        "liveIntegrationStatus": { "type": "string", "enum": ["DISABLED", "PENDING_AUTHORIZATION", "AUTHORIZED_SANDBOX"] },
+        "reviewNotes": { "type": "string", "maxLength": 1000 },
+        "lastReviewedByUid": { "type": "string", "maxLength": 128 },
+        "lastReviewedByEmail": { "type": "string", "maxLength": 160 },
+        "decisionTimestamp": { "type": "string", "maxLength": 64 },
+        "approvedBankId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "applicationId",
+        "applicantUid",
+        "applicantEmail",
+        "status",
+        "legalName",
+        "tradeName",
+        "entityType",
+        "country",
+        "incorporationDate",
+        "headquartersAddress",
+        "headquartersCity",
+        "regulatorName",
+        "registrationNumber",
+        "regulatoryJurisdiction",
+        "swiftBic",
+        "officialEmail",
+        "officialPhone",
+        "officialWebsite",
+        "authorizedRepName",
+        "authorizedRepTitle",
+        "authorizedRepEmail",
+        "authorizedRepIdRef",
+        "initialBranchCode",
+        "initialBranchName",
+        "initialBranchCity",
+        "initialBranchAddress",
+        "initialBranchRoutingCode",
+        "initialBranchType",
+        "techContactName",
+        "techContactEmail",
+        "techContactPhone",
+        "techIntegrationTier",
+        "liveIntegrationStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BankDocumentMeta": {
+      "title": "BankDocumentMeta",
+      "description": "Metadata only for bank onboarding verification documents. No raw binaries, secrets, or biometrics.",
+      "type": "object",
+      "properties": {
+        "docId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uploadedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "documentType": {
+          "type": "string",
+          "enum": [
+            "Banking License",
+            "Certificate of Incorporation",
+            "Board Resolution",
+            "Authorized Rep Mandate",
+            "Regulatory Good Standing",
+            "Technical Architecture Attestation"
+          ]
+        },
+        "fileName": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "mimeType": { "type": "string", "enum": ["application/pdf", "image/png", "image/jpeg"] },
+        "sizeBytes": { "type": "integer" },
+        "sha256Checksum": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]{64}$" },
+        "verificationStatus": { "type": "string", "enum": ["Pending", "Verified", "Rejected", "Additional Info Needed"] },
+        "verifierNotes": { "type": "string", "maxLength": 500 },
+        "verifiedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "docId",
+        "applicationId",
+        "uploadedByUid",
+        "documentType",
+        "fileName",
+        "mimeType",
+        "sizeBytes",
+        "sha256Checksum",
+        "verificationStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BankMembership": {
+      "title": "BankMembership",
+      "description": "Tenant-scoped user membership and RBAC role assignment.",
+      "type": "object",
+      "properties": {
+        "membershipId": { "type": "string", "minLength": 1, "maxLength": 160, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bankId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userEmail": { "type": "string", "minLength": 5, "maxLength": 160 },
+        "role": { "type": "string", "enum": ["bank_admin", "branch_operator", "compliance_auditor", "integration_lead"] },
+        "status": { "type": "string", "enum": ["Active", "Revoked"] },
+        "assignedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["membershipId", "bankId", "userUid", "userEmail", "role", "status", "assignedByUid", "createdAt", "updatedAt"]
+    },
+    "BankAuditEvent": {
+      "title": "BankAuditEvent",
+      "description": "Append-only bank-specific onboarding audit event and review history.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "eventType": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "fromStatus": { "type": "string", "maxLength": 64 },
+        "toStatus": { "type": "string", "maxLength": 64 },
+        "outcome": { "type": "string", "enum": ["SUCCESS", "DENIED", "INFO"] },
+        "summary": { "type": "string", "minLength": 3, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventId", "applicationId", "actorUid", "actorEmail", "eventType", "outcome", "summary", "createdAt"]
+    },
+    "WithdrawalTransaction": {
+      "title": "WithdrawalTransaction",
+      "description": "SecureCross cardless cross-branch simulated withdrawal record.",
+      "type": "object",
+      "properties": {
+        "transactionId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "transactionRef": { "type": "string", "minLength": 4, "maxLength": 64 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "operatorEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "customerRef": { "type": "string", "minLength": 3, "maxLength": 64 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "homeBranchId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "branchId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "branchName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "amount": { "type": "number" },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING_VERIFICATION", "VERIFIED", "HOME_BRANCH_CHECKED", "AUTHORIZED", "REDEEMED", "REJECTED"]
+        },
+        "verificationMode": { "type": "string", "enum": ["SIMULATED_MOCK"] },
+        "faceResult": { "type": "string", "enum": ["PENDING", "PASS", "FAIL"] },
+        "livenessResult": { "type": "string", "enum": ["PENDING", "PASS", "FAIL"] },
+        "biometricResult": { "type": "string", "enum": ["PENDING", "PASS", "FAIL"] },
+        "homeBranchResult": { "type": "string", "enum": ["PENDING", "VERIFIED", "UNAVAILABLE", "INELIGIBLE"] },
+        "tokenJti": { "type": "string", "maxLength": 128 },
+        "rejectionReason": { "type": "string", "maxLength": 300 },
+        "remainingDailyAllowance": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "transactionId",
+        "transactionRef",
+        "ownerUid",
+        "operatorEmail",
+        "customerId",
+        "customerRef",
+        "customerName",
+        "homeBranchId",
+        "branchId",
+        "branchName",
+        "amount",
+        "status",
+        "verificationMode",
+        "faceResult",
+        "livenessResult",
+        "biometricResult",
+        "homeBranchResult",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SecurityAuditEvent": {
+      "title": "SecurityAuditEvent",
+      "description": "Immutable security audit log entry for withdrawals and system actions.",
+      "type": "object",
+      "properties": {
+        "eventId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "eventType": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "transactionRef": { "type": "string", "maxLength": 64 },
+        "branchId": { "type": "string", "maxLength": 64 },
+        "outcome": { "type": "string", "enum": ["SUCCESS", "REJECTED", "BLOCKED", "INFO"] },
+        "reasonCode": { "type": "string", "maxLength": 80 },
+        "correlationId": { "type": "string", "maxLength": 128 },
+        "detail": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["eventId", "ownerUid", "actorEmail", "eventType", "outcome", "reasonCode", "detail", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Platform administrator accounts authorized to review bank onboarding applications and manage directory listings."
+    },
+    "/directory_banks/{bankId}": {
+      "schema": { "$ref": "#/entities/DirectoryBank" },
+      "description": "Public approved bank directory entries."
+    },
+    "/directory_banks/{bankId}/branches/{branchId}": {
+      "schema": { "$ref": "#/entities/DirectoryBranch" },
+      "description": "Authorized branches of an approved bank."
+    },
+    "/bank_applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/BankApplication" },
+      "description": "Tenant-isolated bank onboarding applications."
+    },
+    "/bank_applications/{applicationId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/BankDocumentMeta" },
+      "description": "Secure document metadata for onboarding verification (no raw files or secrets)."
+    },
+    "/bank_applications/{applicationId}/audit_events/{eventId}": {
+      "schema": { "$ref": "#/entities/BankAuditEvent" },
+      "description": "Immutable bank-specific audit events and review history."
+    },
+    "/bank_memberships/{membershipId}": {
+      "schema": { "$ref": "#/entities/BankMembership" },
+      "description": "Tenant-scoped user memberships and roles."
+    },
+    "/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/WithdrawalTransaction" },
+      "description": "SecureCross cardless cash withdrawal records owned by operator UID (admins can view all)."
+    },
+    "/audit_events/{eventId}": {
+      "schema": { "$ref": "#/entities/SecurityAuditEvent" },
+      "description": "Immutable SecureCross security audit trail."
+    }
+  }
+}

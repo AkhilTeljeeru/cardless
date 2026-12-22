@@ -1,0 +1,542 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ─── Core Helpers ────────────────────────────────────────────────────────
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidMembershipId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 160 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isPlatformAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'akhilteljeeru@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptStr(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isActiveBankMember(bankId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/bank_memberships/$(bankId + '_' + request.auth.uid)) &&
+        get(/databases/$(database)/documents/bank_memberships/$(bankId + '_' + request.auth.uid)).data.status == 'Active';
+    }
+
+    function isBankAdmin(bankId) {
+      return isActiveBankMember(bankId) &&
+        get(/databases/$(database)/documents/bank_memberships/$(bankId + '_' + request.auth.uid)).data.role == 'bank_admin';
+    }
+
+    function canAccessApplication(appId) {
+      return isPlatformAdmin() ||
+        (isSignedIn() && get(/databases/$(database)/documents/bank_applications/$(appId)).data.applicantUid == request.auth.uid) ||
+        isActiveBankMember(appId);
+    }
+
+    function isApprovedDirectoryBank(bankId) {
+      return get(/databases/$(database)/documents/directory_banks/$(bankId)).data.listingStatus == 'Approved';
+    }
+
+    // ─── Entity Validation Blueprints ────────────────────────────────────────
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'assignedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'assignedAt']) &&
+        isValidId(data.uid) &&
+        isValidStr(data.email, 3, 200) &&
+        isValidStr(data.displayName, 1, 120) &&
+        isValidStr(data.assignedAt, 10, 64);
+    }
+
+    function isValidDirectoryBank(data) {
+      return data.keys().hasAll([
+        'bankId', 'applicationId', 'legalName', 'tradeName', 'entityType', 'country',
+        'headquartersCity', 'regulatorName', 'registrationNumber', 'swiftBic',
+        'officialWebsite', 'officialContactEmail', 'listingStatus', 'liveIntegrationStatus',
+        'approvedByUid', 'approvedByEmail', 'approvedAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'bankId', 'applicationId', 'legalName', 'tradeName', 'entityType', 'country',
+        'headquartersCity', 'regulatorName', 'registrationNumber', 'swiftBic',
+        'officialWebsite', 'officialContactEmail', 'listingStatus', 'liveIntegrationStatus',
+        'approvedByUid', 'approvedByEmail', 'approvedAt', 'updatedAt'
+      ]) &&
+      isValidId(data.bankId) &&
+      isValidId(data.applicationId) &&
+      isValidStr(data.legalName, 2, 160) &&
+      isValidStr(data.tradeName, 2, 120) &&
+      isValidStr(data.entityType, 2, 80) &&
+      isValidStr(data.country, 2, 80) &&
+      isValidStr(data.headquartersCity, 2, 100) &&
+      isValidStr(data.regulatorName, 2, 140) &&
+      isValidStr(data.registrationNumber, 3, 80) &&
+      data.swiftBic is string && data.swiftBic.matches('^[A-Z0-9]{8,11}$') &&
+      isValidStr(data.officialWebsite, 8, 240) &&
+      isValidStr(data.officialContactEmail, 5, 160) &&
+      data.listingStatus in ['Approved', 'Suspended'] &&
+      data.liveIntegrationStatus in ['DISABLED', 'PENDING_AUTHORIZATION', 'AUTHORIZED_SANDBOX'] &&
+      isValidStr(data.approvedByUid, 1, 128) &&
+      isValidStr(data.approvedByEmail, 3, 160) &&
+      isValidStr(data.approvedAt, 10, 64) &&
+      isValidStr(data.updatedAt, 10, 64);
+    }
+
+    function isValidDirectoryBranch(data) {
+      return data.keys().hasAll([
+        'branchId', 'bankId', 'branchCode', 'branchName', 'city', 'address',
+        'routingCode', 'branchType', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'branchId', 'bankId', 'branchCode', 'branchName', 'city', 'address',
+        'routingCode', 'branchType', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.branchId) &&
+      isValidId(data.bankId) &&
+      data.branchCode is string && data.branchCode.size() >= 2 && data.branchCode.size() <= 32 && data.branchCode.matches('^[A-Z0-9_\\-]+$') &&
+      isValidStr(data.branchName, 2, 120) &&
+      isValidStr(data.city, 2, 80) &&
+      isValidStr(data.address, 5, 240) &&
+      isValidStr(data.routingCode, 4, 24) &&
+      data.branchType in ['Headquarters', 'Full-Service', 'Regional Hub', 'Cross-Branch Node'] &&
+      data.status in ['Active', 'Suspended'] &&
+      isValidStr(data.createdAt, 10, 64) &&
+      isValidStr(data.updatedAt, 10, 64);
+    }
+
+    function isValidBankApplication(data) {
+      return data.keys().hasAll([
+        'applicationId', 'applicantUid', 'applicantEmail', 'status', 'legalName', 'tradeName',
+        'entityType', 'country', 'incorporationDate', 'headquartersAddress', 'headquartersCity',
+        'regulatorName', 'registrationNumber', 'regulatoryJurisdiction', 'swiftBic',
+        'officialEmail', 'officialPhone', 'officialWebsite', 'authorizedRepName',
+        'authorizedRepTitle', 'authorizedRepEmail', 'authorizedRepIdRef',
+        'initialBranchCode', 'initialBranchName', 'initialBranchCity', 'initialBranchAddress',
+        'initialBranchRoutingCode', 'initialBranchType', 'techContactName', 'techContactEmail',
+        'techContactPhone', 'techIntegrationTier', 'liveIntegrationStatus', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'applicationId', 'applicantUid', 'applicantEmail', 'status', 'legalName', 'tradeName',
+        'entityType', 'country', 'incorporationDate', 'headquartersAddress', 'headquartersCity',
+        'regulatorName', 'registrationNumber', 'regulatoryJurisdiction', 'swiftBic',
+        'officialEmail', 'officialPhone', 'officialWebsite', 'authorizedRepName',
+        'authorizedRepTitle', 'authorizedRepEmail', 'authorizedRepIdRef',
+        'initialBranchCode', 'initialBranchName', 'initialBranchCity', 'initialBranchAddress',
+        'initialBranchRoutingCode', 'initialBranchType', 'techContactName', 'techContactEmail',
+        'techContactPhone', 'techIntegrationTier', 'liveIntegrationStatus', 'reviewNotes',
+        'lastReviewedByUid', 'lastReviewedByEmail', 'decisionTimestamp', 'approvedBankId',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.applicationId) &&
+      isValidStr(data.applicantUid, 1, 128) &&
+      isValidStr(data.applicantEmail, 5, 160) &&
+      data.status in ['Draft', 'Submitted', 'Under Review', 'Additional Information Required', 'Approved', 'Rejected', 'Suspended'] &&
+      isValidStr(data.legalName, 2, 160) &&
+      isValidStr(data.tradeName, 2, 120) &&
+      isValidStr(data.entityType, 2, 80) &&
+      isValidStr(data.country, 2, 80) &&
+      isValidStr(data.incorporationDate, 8, 20) &&
+      isValidStr(data.headquartersAddress, 5, 240) &&
+      isValidStr(data.headquartersCity, 2, 100) &&
+      isValidStr(data.regulatorName, 2, 140) &&
+      isValidStr(data.registrationNumber, 3, 80) &&
+      isValidStr(data.regulatoryJurisdiction, 2, 100) &&
+      data.swiftBic is string && data.swiftBic.matches('^[A-Z0-9]{8,11}$') &&
+      isValidStr(data.officialEmail, 5, 160) &&
+      isValidStr(data.officialPhone, 6, 32) &&
+      isValidStr(data.officialWebsite, 8, 240) &&
+      isValidStr(data.authorizedRepName, 2, 120) &&
+      isValidStr(data.authorizedRepTitle, 2, 100) &&
+      isValidStr(data.authorizedRepEmail, 5, 160) &&
+      isValidStr(data.authorizedRepIdRef, 3, 64) &&
+      data.initialBranchCode is string && data.initialBranchCode.size() >= 2 && data.initialBranchCode.size() <= 32 && data.initialBranchCode.matches('^[A-Z0-9_\\-]+$') &&
+      isValidStr(data.initialBranchName, 2, 120) &&
+      isValidStr(data.initialBranchCity, 2, 80) &&
+      isValidStr(data.initialBranchAddress, 5, 240) &&
+      isValidStr(data.initialBranchRoutingCode, 4, 24) &&
+      data.initialBranchType in ['Headquarters', 'Full-Service', 'Regional Hub', 'Cross-Branch Node'] &&
+      isValidStr(data.techContactName, 2, 120) &&
+      isValidStr(data.techContactEmail, 5, 160) &&
+      isValidStr(data.techContactPhone, 6, 32) &&
+      data.techIntegrationTier in ['Directory Only', 'Sandbox Planned', 'mTLS Planned'] &&
+      data.liveIntegrationStatus in ['DISABLED', 'PENDING_AUTHORIZATION', 'AUTHORIZED_SANDBOX'] &&
+      isValidOptStr(data, 'reviewNotes', 1000) &&
+      isValidOptStr(data, 'lastReviewedByUid', 128) &&
+      isValidOptStr(data, 'lastReviewedByEmail', 160) &&
+      isValidOptStr(data, 'decisionTimestamp', 64) &&
+      isValidOptStr(data, 'approvedBankId', 128) &&
+      isValidStr(data.createdAt, 10, 64) &&
+      isValidStr(data.updatedAt, 10, 64);
+    }
+
+    function isValidBankDocumentMeta(data) {
+      return data.keys().hasAll([
+        'docId', 'applicationId', 'uploadedByUid', 'documentType', 'fileName',
+        'mimeType', 'sizeBytes', 'sha256Checksum', 'verificationStatus', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'docId', 'applicationId', 'uploadedByUid', 'documentType', 'fileName',
+        'mimeType', 'sizeBytes', 'sha256Checksum', 'verificationStatus', 'verifierNotes',
+        'verifiedByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.docId) &&
+      isValidId(data.applicationId) &&
+      isValidStr(data.uploadedByUid, 1, 128) &&
+      data.documentType in [
+        'Banking License',
+        'Certificate of Incorporation',
+        'Board Resolution',
+        'Authorized Rep Mandate',
+        'Regulatory Good Standing',
+        'Technical Architecture Attestation'
+      ] &&
+      isValidStr(data.fileName, 3, 160) &&
+      data.mimeType in ['application/pdf', 'image/png', 'image/jpeg'] &&
+      data.sizeBytes is int && data.sizeBytes > 0 && data.sizeBytes <= 20971520 &&
+      data.sha256Checksum is string && data.sha256Checksum.size() == 64 && data.sha256Checksum.matches('^[a-f0-9]{64}$') &&
+      data.verificationStatus in ['Pending', 'Verified', 'Rejected', 'Additional Info Needed'] &&
+      isValidOptStr(data, 'verifierNotes', 500) &&
+      isValidOptStr(data, 'verifiedByUid', 128) &&
+      isValidStr(data.createdAt, 10, 64) &&
+      isValidStr(data.updatedAt, 10, 64);
+    }
+
+    function isValidBankMembership(data) {
+      return data.keys().hasAll([
+        'membershipId', 'bankId', 'userUid', 'userEmail', 'role', 'status', 'assignedByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'membershipId', 'bankId', 'userUid', 'userEmail', 'role', 'status', 'assignedByUid', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidMembershipId(data.membershipId) &&
+      isValidId(data.bankId) &&
+      isValidStr(data.userUid, 1, 128) &&
+      isValidStr(data.userEmail, 5, 160) &&
+      data.role in ['bank_admin', 'branch_operator', 'compliance_auditor', 'integration_lead'] &&
+      data.status in ['Active', 'Revoked'] &&
+      isValidStr(data.assignedByUid, 1, 128) &&
+      isValidStr(data.createdAt, 10, 64) &&
+      isValidStr(data.updatedAt, 10, 64);
+    }
+
+    function isValidBankAuditEvent(data) {
+      return data.keys().hasAll([
+        'eventId', 'applicationId', 'actorUid', 'actorEmail', 'eventType', 'outcome', 'summary', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'eventId', 'applicationId', 'actorUid', 'actorEmail', 'eventType', 'fromStatus', 'toStatus',
+        'outcome', 'summary', 'createdAt'
+      ]) &&
+      isValidId(data.eventId) &&
+      isValidId(data.applicationId) &&
+      isValidStr(data.actorUid, 1, 128) &&
+      isValidStr(data.actorEmail, 3, 160) &&
+      isValidStr(data.eventType, 3, 80) &&
+      isValidOptStr(data, 'fromStatus', 64) &&
+      isValidOptStr(data, 'toStatus', 64) &&
+      data.outcome in ['SUCCESS', 'DENIED', 'INFO'] &&
+      isValidStr(data.summary, 3, 500) &&
+      isValidStr(data.createdAt, 10, 64);
+    }
+
+    function isValidWithdrawalTransaction(data) {
+      return data.keys().hasAll([
+        'transactionId', 'transactionRef', 'ownerUid', 'operatorEmail', 'customerId',
+        'customerRef', 'customerName', 'homeBranchId', 'branchId', 'branchName',
+        'amount', 'status', 'verificationMode', 'faceResult', 'livenessResult',
+        'biometricResult', 'homeBranchResult', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'transactionId', 'transactionRef', 'ownerUid', 'operatorEmail', 'customerId',
+        'customerRef', 'customerName', 'homeBranchId', 'branchId', 'branchName',
+        'amount', 'status', 'verificationMode', 'faceResult', 'livenessResult',
+        'biometricResult', 'homeBranchResult', 'tokenJti', 'rejectionReason',
+        'remainingDailyAllowance', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.transactionId) &&
+      isValidStr(data.transactionRef, 4, 64) &&
+      isValidStr(data.ownerUid, 1, 128) &&
+      isValidStr(data.operatorEmail, 3, 160) &&
+      isValidStr(data.customerId, 1, 64) &&
+      isValidStr(data.customerRef, 3, 64) &&
+      isValidStr(data.customerName, 2, 120) &&
+      isValidStr(data.homeBranchId, 1, 64) &&
+      isValidStr(data.branchId, 1, 64) &&
+      isValidStr(data.branchName, 2, 120) &&
+      data.amount is number && data.amount > 0 && data.amount <= 50000 &&
+      data.status in ['PENDING_VERIFICATION', 'VERIFIED', 'HOME_BRANCH_CHECKED', 'AUTHORIZED', 'REDEEMED', 'REJECTED'] &&
+      data.verificationMode == 'SIMULATED_MOCK' &&
+      data.faceResult in ['PENDING', 'PASS', 'FAIL'] &&
+      data.livenessResult in ['PENDING', 'PASS', 'FAIL'] &&
+      data.biometricResult in ['PENDING', 'PASS', 'FAIL'] &&
+      data.homeBranchResult in ['PENDING', 'VERIFIED', 'UNAVAILABLE', 'INELIGIBLE'] &&
+      isValidOptStr(data, 'tokenJti', 128) &&
+      isValidOptStr(data, 'rejectionReason', 300) &&
+      (!('remainingDailyAllowance' in data) || (data.remainingDailyAllowance is number && data.remainingDailyAllowance >= 0)) &&
+      isValidStr(data.createdAt, 10, 64) &&
+      isValidStr(data.updatedAt, 10, 64);
+    }
+
+    function isValidSecurityAuditEvent(data) {
+      return data.keys().hasAll([
+        'eventId', 'ownerUid', 'actorEmail', 'eventType', 'outcome', 'reasonCode', 'detail', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'eventId', 'ownerUid', 'actorEmail', 'eventType', 'transactionRef', 'branchId',
+        'outcome', 'reasonCode', 'correlationId', 'detail', 'createdAt'
+      ]) &&
+      isValidId(data.eventId) &&
+      isValidStr(data.ownerUid, 1, 128) &&
+      isValidStr(data.actorEmail, 3, 160) &&
+      isValidStr(data.eventType, 3, 80) &&
+      isValidOptStr(data, 'transactionRef', 64) &&
+      isValidOptStr(data, 'branchId', 64) &&
+      data.outcome in ['SUCCESS', 'REJECTED', 'BLOCKED', 'INFO'] &&
+      isValidStr(data.reasonCode, 1, 80) &&
+      isValidOptStr(data, 'correlationId', 128) &&
+      isValidStr(data.detail, 1, 400) &&
+      isValidStr(data.createdAt, 10, 64);
+    }
+
+    // ─── /admins/{uid} ───────────────────────────────────────────────────────
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isPlatformAdmin() || (isSignedIn() && request.auth.uid == uid));
+      allow list: if isPlatformAdmin();
+      allow create, update: if isValidId(uid) && isPlatformAdmin() && isValidAdminUser(incoming());
+      allow delete: if isValidId(uid) && isPlatformAdmin();
+    }
+
+    // ─── /directory_banks/{bankId} (Approved public directory) ───────────────
+    match /directory_banks/{bankId} {
+      allow get: if isValidId(bankId) && (existing().listingStatus == 'Approved' || isPlatformAdmin() || isActiveBankMember(bankId));
+      allow list: if resource.data.listingStatus == 'Approved' || isPlatformAdmin();
+      allow create: if isValidId(bankId) && isPlatformAdmin() && isValidDirectoryBank(incoming()) && incoming().bankId == bankId;
+      allow update: if isValidId(bankId) && isPlatformAdmin() && isValidDirectoryBank(incoming()) &&
+        incoming().bankId == existing().bankId &&
+        incoming().applicationId == existing().applicationId &&
+        incoming().approvedAt == existing().approvedAt;
+      allow delete: if isValidId(bankId) && isPlatformAdmin();
+
+      match /branches/{branchId} {
+        allow get: if isValidId(bankId) && isValidId(branchId) && (
+          isApprovedDirectoryBank(bankId) ||
+          isPlatformAdmin() ||
+          isActiveBankMember(bankId)
+        );
+        allow list: if isValidId(bankId) && (
+          (isApprovedDirectoryBank(bankId) && resource.data.status == 'Active') ||
+          isPlatformAdmin() ||
+          isActiveBankMember(bankId)
+        );
+        allow create: if isValidId(bankId) && isValidId(branchId) &&
+          isValidDirectoryBranch(incoming()) &&
+          incoming().bankId == bankId &&
+          incoming().branchId == branchId &&
+          (isPlatformAdmin() || isBankAdmin(bankId));
+        allow update: if isValidId(bankId) && isValidId(branchId) &&
+          isValidDirectoryBranch(incoming()) &&
+          incoming().bankId == existing().bankId &&
+          incoming().branchId == existing().branchId &&
+          incoming().createdAt == existing().createdAt &&
+          (isPlatformAdmin() || isBankAdmin(bankId));
+        allow delete: if isValidId(bankId) && isValidId(branchId) && isPlatformAdmin();
+      }
+    }
+
+    // ─── /bank_applications/{applicationId} (Tenant-isolated) ────────────────
+    match /bank_applications/{applicationId} {
+      allow get: if isValidId(applicationId) && (
+        isPlatformAdmin() ||
+        (isSignedIn() && existing().applicantUid == request.auth.uid) ||
+        isActiveBankMember(applicationId)
+      );
+      allow list: if isPlatformAdmin() || (isSignedIn() && resource.data.applicantUid == request.auth.uid);
+
+      allow create: if isValidId(applicationId) && isVerifiedUser() &&
+        isValidBankApplication(incoming()) &&
+        incoming().applicationId == applicationId &&
+        incoming().applicantUid == request.auth.uid &&
+        incoming().liveIntegrationStatus == 'DISABLED' &&
+        incoming().status in ['Draft', 'Submitted'] &&
+        !('lastReviewedByUid' in incoming()) &&
+        !('lastReviewedByEmail' in incoming()) &&
+        !('decisionTimestamp' in incoming()) &&
+        !('approvedBankId' in incoming());
+
+      allow update: if isValidId(applicationId) && isVerifiedUser() && isValidBankApplication(incoming()) && (
+        // Platform admin controlled review & lifecycle transitions
+        (
+          isPlatformAdmin() &&
+          incoming().applicationId == existing().applicationId &&
+          incoming().applicantUid == existing().applicantUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'reviewNotes', 'lastReviewedByUid', 'lastReviewedByEmail',
+            'decisionTimestamp', 'approvedBankId', 'liveIntegrationStatus', 'updatedAt'
+          ])
+        ) ||
+        // Applicant edits Draft or responds to Additional Information Required (cannot self-approve!)
+        (
+          existing().applicantUid == request.auth.uid &&
+          existing().status in ['Draft', 'Additional Information Required'] &&
+          incoming().status in ['Draft', 'Submitted'] &&
+          incoming().applicationId == existing().applicationId &&
+          incoming().applicantUid == existing().applicantUid &&
+          incoming().liveIntegrationStatus == existing().liveIntegrationStatus &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'legalName', 'tradeName', 'entityType', 'country', 'incorporationDate',
+            'headquartersAddress', 'headquartersCity', 'regulatorName', 'registrationNumber',
+            'regulatoryJurisdiction', 'swiftBic', 'officialEmail', 'officialPhone', 'officialWebsite',
+            'authorizedRepName', 'authorizedRepTitle', 'authorizedRepEmail', 'authorizedRepIdRef',
+            'initialBranchCode', 'initialBranchName', 'initialBranchCity', 'initialBranchAddress',
+            'initialBranchRoutingCode', 'initialBranchType', 'techContactName', 'techContactEmail',
+            'techContactPhone', 'techIntegrationTier', 'updatedAt'
+          ])
+        )
+      );
+
+      allow delete: if isValidId(applicationId) && isPlatformAdmin();
+
+      // Document metadata subcollection (NO raw binaries, NO secrets, NO biometrics)
+      match /documents/{docId} {
+        allow get: if isValidId(applicationId) && isValidId(docId) && canAccessApplication(applicationId);
+        allow list: if isValidId(applicationId) && (
+          isPlatformAdmin() ||
+          resource.data.uploadedByUid == request.auth.uid ||
+          canAccessApplication(applicationId)
+        );
+        allow create: if isValidId(applicationId) && isValidId(docId) && isVerifiedUser() &&
+          isValidBankDocumentMeta(incoming()) &&
+          incoming().docId == docId &&
+          incoming().applicationId == applicationId &&
+          incoming().uploadedByUid == request.auth.uid &&
+          incoming().verificationStatus == 'Pending' &&
+          !('verifiedByUid' in incoming()) &&
+          canAccessApplication(applicationId);
+        allow update: if isValidId(applicationId) && isValidId(docId) && isPlatformAdmin() &&
+          isValidBankDocumentMeta(incoming()) &&
+          incoming().docId == existing().docId &&
+          incoming().applicationId == existing().applicationId &&
+          incoming().uploadedByUid == existing().uploadedByUid &&
+          incoming().sha256Checksum == existing().sha256Checksum &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'verificationStatus', 'verifierNotes', 'verifiedByUid', 'updatedAt'
+          ]);
+        allow delete: if isValidId(applicationId) && isValidId(docId) && isPlatformAdmin();
+      }
+
+      // Immutable bank-specific audit events & review history
+      match /audit_events/{eventId} {
+        allow get: if isValidId(applicationId) && isValidId(eventId) && canAccessApplication(applicationId);
+        allow list: if isValidId(applicationId) && (
+          isPlatformAdmin() ||
+          resource.data.actorUid == request.auth.uid ||
+          canAccessApplication(applicationId)
+        );
+        allow create: if isValidId(applicationId) && isValidId(eventId) && isVerifiedUser() &&
+          isValidBankAuditEvent(incoming()) &&
+          incoming().eventId == eventId &&
+          incoming().applicationId == applicationId &&
+          incoming().actorUid == request.auth.uid &&
+          canAccessApplication(applicationId);
+        allow update, delete: if false;
+      }
+    }
+
+    // ─── /bank_memberships/{membershipId} (Tenant RBAC) ──────────────────────
+    match /bank_memberships/{membershipId} {
+      allow get: if isValidMembershipId(membershipId) && (
+        isPlatformAdmin() ||
+        (isSignedIn() && existing().userUid == request.auth.uid) ||
+        (isSignedIn() && isBankAdmin(existing().bankId))
+      );
+      allow list: if isPlatformAdmin() || (isSignedIn() && resource.data.userUid == request.auth.uid);
+      allow create: if isValidMembershipId(membershipId) && isVerifiedUser() &&
+        isValidBankMembership(incoming()) &&
+        incoming().membershipId == membershipId &&
+        (isPlatformAdmin() || isBankAdmin(incoming().bankId));
+      allow update: if isValidMembershipId(membershipId) && isVerifiedUser() &&
+        isValidBankMembership(incoming()) &&
+        incoming().membershipId == existing().membershipId &&
+        incoming().bankId == existing().bankId &&
+        incoming().userUid == existing().userUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['role', 'status', 'updatedAt']) &&
+        (isPlatformAdmin() || isBankAdmin(existing().bankId));
+      allow delete: if isValidMembershipId(membershipId) && isPlatformAdmin();
+    }
+
+    // ─── /transactions/{transactionId} (SecureCross Withdrawals) ──────────────
+    match /transactions/{transactionId} {
+      allow get: if isValidId(transactionId) && (
+        isPlatformAdmin() ||
+        (isSignedIn() && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isPlatformAdmin() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isValidId(transactionId) && isVerifiedUser() &&
+        isValidWithdrawalTransaction(incoming()) &&
+        incoming().transactionId == transactionId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().status in ['PENDING_VERIFICATION', 'REJECTED'];
+      allow update: if isValidId(transactionId) && isVerifiedUser() &&
+        isValidWithdrawalTransaction(incoming()) &&
+        incoming().transactionId == existing().transactionId &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().amount == existing().amount &&
+        incoming().branchId == existing().branchId &&
+        incoming().customerId == existing().customerId &&
+        incoming().createdAt == existing().createdAt &&
+        (existing().status != 'REDEEMED' && existing().status != 'REJECTED') &&
+        (isPlatformAdmin() || existing().ownerUid == request.auth.uid) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'faceResult', 'livenessResult', 'biometricResult', 'homeBranchResult',
+          'tokenJti', 'rejectionReason', 'remainingDailyAllowance', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // ─── /audit_events/{eventId} (Immutable Core Audit Trail) ────────────────
+    match /audit_events/{eventId} {
+      allow get: if isValidId(eventId) && (
+        isPlatformAdmin() ||
+        (isSignedIn() && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isPlatformAdmin() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isValidId(eventId) && isVerifiedUser() &&
+        isValidSecurityAuditEvent(incoming()) &&
+        incoming().eventId == eventId &&
+        incoming().ownerUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}

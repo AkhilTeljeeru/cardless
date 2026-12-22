@@ -1,0 +1,6 @@
+{
+  "name": "SecureCross V2.1",
+  "description": "AI-powered cross-branch cardless cash withdrawal authorization prototype with multi-bank onboarding, approved banks directory, tenant isolation, and controlled administrative review.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

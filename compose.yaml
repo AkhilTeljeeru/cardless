@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-securecross}
+      POSTGRES_USER: ${POSTGRES_USER:-securecross_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-CHANGE_ME_LOCAL_DEV_ONLY}
+    ports:
+      - "5432:5432"
+    volumes:
+      - securecross_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-securecross_app} -d $${POSTGRES_DB:-securecross}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: ./backend
+    env_file:
+      - .env.example
+    environment:
+      SQL_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-securecross_app}:${POSTGRES_PASSWORD:-CHANGE_ME_LOCAL_DEV_ONLY}@postgres:5432/${POSTGRES_DB:-securecross}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build: .
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  securecross_pgdata:
