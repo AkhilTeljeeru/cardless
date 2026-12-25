@@ -181,4 +181,17 @@ describe('Backend Email/Password Authentication & Password Security', () => {
       expect(forbidden.test(content), `Unexpected Firebase/Google auth reference in ${file}`).toBe(false);
     }
   });
+
+  it('contains zero visible Sign In UI buttons, AuthModal, or Google sign-in controls in src/', () => {
+    const files = collectSourceFiles(path.join(process.cwd(), 'src'));
+    const forbiddenCopy = /\bSign In\b|\bsign in required\b|\bAuthModal\b|\bonRequireAuth\b|\bhandleSignIn\b|\bSign In with Google\b/i;
+    const forbiddenIcon = /\bLogIn\b/;
+
+    for (const file of files) {
+      const content = fs.readFileSync(file, 'utf8');
+      expect(forbiddenCopy.test(content), `Unexpected Sign In UI reference in ${file}`).toBe(false);
+      expect(forbiddenIcon.test(content), `Unexpected LogIn icon reference in ${file}`).toBe(false);
+    }
+  });
 });
+

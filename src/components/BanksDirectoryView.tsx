@@ -50,7 +50,6 @@ interface BanksDirectoryViewProps {
   myApplications: BankApplication[];
   allApplications: BankApplication[];
   onRefresh: () => Promise<void>;
-  onRequireAuth: () => void;
 }
 
 type SubTab = 'directory' | 'apply' | 'applications' | 'admin';
@@ -71,7 +70,6 @@ export const BanksDirectoryView: React.FC<BanksDirectoryViewProps> = ({
   myApplications,
   allApplications,
   onRefresh,
-  onRequireAuth,
 }) => {
   const [subTab, setSubTab] = useState<SubTab>('directory');
   const [search, setSearch] = useState('');
@@ -167,7 +165,10 @@ export const BanksDirectoryView: React.FC<BanksDirectoryViewProps> = ({
 
   const handleSaveApplication = async (input: BankApplicationInput, status: 'Draft' | 'Submitted') => {
     if (!userUid || !userEmail) {
-      onRequireAuth();
+      setFeedback({
+        type: 'err',
+        text: 'An authorized institutional session is required by the backend to save or submit bank applications.',
+      });
       return;
     }
     if (editingApp) {
@@ -624,17 +625,10 @@ export const BanksDirectoryView: React.FC<BanksDirectoryViewProps> = ({
         <div className="space-y-6">
           {!userUid ? (
             <div className="bg-white border border-slate-200 rounded-lg p-10 text-center">
-              <p className="text-sm font-medium text-slate-800">Sign in required for restricted applications</p>
+              <p className="text-sm font-medium text-slate-800">Restricted onboarding records</p>
               <p className="text-xs text-slate-500 mt-1">
                 Bank onboarding records are strictly isolated per authenticated tenant and platform administrators.
               </p>
-              <button
-                type="button"
-                onClick={onRequireAuth}
-                className="mt-4 px-4 py-2 text-sm font-medium text-white bg-[#2563EB] rounded-md hover:bg-[#1D4ED8]"
-              >
-                Sign In
-              </button>
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

@@ -154,13 +154,11 @@ describe('SecureCross Role-Based Access & Home Branch Routing', () => {
     }
   });
 
-  // Test 9: Generic Shield icon placeholder is removed from brand headers in App.tsx & AuthModal.tsx.
+  // Test 9: Generic Shield icon placeholder is not used as SecureCross brand mark (AuthModal removed).
   it('Test 9: verifies generic Shield icon placeholder is not used as SecureCross brand mark', () => {
     const appContent = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf8');
-    const authContent = fs.readFileSync(path.resolve(process.cwd(), 'src/components/AuthModal.tsx'), 'utf8');
     expect(appContent.includes('<Shield ')).toBe(false);
-    expect(authContent.includes('<Shield ')).toBe(false);
     expect(appContent.includes('SecureCross')).toBe(true);
-    expect(authContent.includes('SecureCross')).toBe(true);
+    expect(fs.existsSync(path.resolve(process.cwd(), 'src/components/AuthModal.tsx'))).toBe(false);
   });
 });

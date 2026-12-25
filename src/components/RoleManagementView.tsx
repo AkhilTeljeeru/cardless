@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { UserCog, CheckCircle2, AlertCircle } from 'lucide-react';
 import { ROLE_LABELS, type UserRole } from '../lib/rbac.ts';
 import { upsertStaffRole } from '../lib/apiRepo.ts';
-import { SYNTHETIC_BRANCHES } from '../lib/syntheticData.ts';
 import type { StaffRoleProfile } from '../types/domain.ts';
 import type { DynamicBranchOption } from './WithdrawalWorkflowView.tsx';
 
@@ -27,24 +26,11 @@ export const RoleManagementView: React.FC<RoleManagementViewProps> = ({
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const branchChoices = useMemo(() => {
-    const map = new Map<string, { id: string; label: string; name: string }>();
-    SYNTHETIC_BRANCHES.forEach((b) => {
-      map.set(b.id, {
-        id: b.id,
-        name: b.name,
-        label: `${b.name} (${b.branchCode}) — ${b.bankName}`,
-      });
-    });
-    directoryBranches.forEach((b) => {
-      if (!map.has(b.branchId)) {
-        map.set(b.branchId, {
-          id: b.branchId,
-          name: b.branchName,
-          label: `${b.branchName} (${b.branchCode}) — ${b.bankName}`,
-        });
-      }
-    });
-    return Array.from(map.values());
+    return directoryBranches.map((b) => ({
+      id: b.branchId,
+      name: b.branchName,
+      label: `${b.branchName} (${b.branchCode}) — ${b.bankName}`,
+    }));
   }, [directoryBranches]);
 
   const handleSubmit = async (e: React.FormEvent) => {

@@ -37,6 +37,14 @@ import {
   verifyAccessToken,
 } from './server/authStore.ts';
 import { dataStore } from './server/dataStore.ts';
+import { pocStore } from './server/pocStore.ts';
+import {
+  authorizeFiveStepWithdrawal,
+  createFiveStepSession,
+  evaluateFiveStepIdentity,
+  redeemFiveStepToken,
+  runFiveStepHomeBranchCheck,
+} from './server/fiveStepEngine.ts';
 
 dotenv.config();
 
@@ -1944,6 +1952,238 @@ app.post('/api/v1/home-branch/applications/review', rateLimit(60), async (req: R
     application: existing || undefined,
   });
 });
+
+// ─── Unblocked POC Prototype API (/api/v1/poc/*) ─────────────────────────────
+// Note: Separate from future bank-auth-protected /api/v1/data/* and /api/v1/home-branch/* routes.
+const pocRouter = express.Router();
+
+pocRouter.get('/overview', (_req: Request, res: Response) => {
+  res.json(pocStore.getOverview());
+});
+
+pocRouter.get('/banks', (_req: Request, res: Response) => {
+  res.json({ banks: pocStore.listBanks() });
+});
+
+pocRouter.post('/banks', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    const bank = pocStore.createBank(req.body ?? {});
+    res.status(201).json({ bank });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+pocRouter.patch('/banks/:bankId', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    const bank = pocStore.updateBankStatus(req.params['bankId'], req.body?.status);
+    res.json({ bank });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+pocRouter.patch('/banks/:bankId/policy', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    const bank = pocStore.updateBankPolicy(req.params['bankId'], req.body ?? {});
+    res.json({ bank });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+pocRouter.get('/branches', (req: Request, res: Response) => {
+  const bankId = typeof req.query['bankId'] === 'string' ? req.query['bankId'] : undefined;
+  res.json({ branches: pocStore.listBranches(bankId) });
+});
+
+pocRouter.post('/branches', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    const branch = pocStore.createBranch(req.body ?? {});
+    res.status(201).json({ branch });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+pocRouter.patch('/branches/:branchId', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    const branch = pocStore.updateBranch(req.params['branchId'], req.body ?? {});
+    res.json({ branch });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+pocRouter.get('/test-customers', (_req: Request, res: Response) => {
+  res.json({ customers: pocStore.listTestCustomers() });
+});
+
+pocRouter.post('/test-customers', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    const customer = pocStore.createTestCustomer(req.body ?? {});
+    res.status(201).json({ customer });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+pocRouter.post('/test-customers/load-synthetic', rateLimit(20), (req: Request, res: Response) => {
+  try {
+    const result = pocStore.loadSyntheticFixtures(String(req.body?.bankId || ''));
+    res.status(201).json(result);
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+pocRouter.delete('/test-customers/:customerId', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    pocStore.deleteTestCustomer(req.params['customerId']);
+    res.json({ deleted: true });
+  } catch (error) {
+    sendErrorResponse(res, error, 404);
+  }
+});
+
+pocRouter.get('/withdrawals', (_req: Request, res: Response) => {
+  res.json({ requests: pocStore.listWithdrawalRequests() });
+});
+
+pocRouter.post('/withdrawals', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    const request = pocStore.initiateWithdrawal(req.body ?? {});
+    res.status(201).json({ request });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+pocRouter.post('/withdrawals/:id/verify-identity', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    const request = pocStore.verifyIdentity(req.params['id'], req.body ?? {});
+    res.json({ request });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+pocRouter.post('/withdrawals/:id/validate-home-branch', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    const request = pocStore.validateHomeBranch(req.params['id'], req.body ?? {});
+    const status = request.homeBranchValidationStatus === 'UNAVAILABLE' ? 504 : 200;
+    res.status(status).json({
+      request,
+      ...(status === 504 ? { error: request.homeBranchValidationMessage } : {}),
+    });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+pocRouter.post('/withdrawals/:id/run-risk-checks', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    const request = pocStore.runRiskChecksAndSubmit(req.params['id']);
+    res.json({ request });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+pocRouter.post('/withdrawals/:id/decision', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    const request = pocStore.decideRequest(req.params['id'], req.body ?? {});
+    res.json({ request });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+pocRouter.post('/withdrawals/:id/complete', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    const request = pocStore.completeRequest(req.params['id'], req.body ?? {});
+    res.json({ request });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+pocRouter.post('/withdrawals/:id/cancel', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    const request = pocStore.cancelRequest(req.params['id'], req.body ?? {});
+    res.json({ request });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+pocRouter.get('/audit-events', (_req: Request, res: Response) => {
+  res.json({ events: pocStore.listAuditEvents() });
+});
+
+pocRouter.get('/test-suite/runs', (_req: Request, res: Response) => {
+  res.json({ runs: pocStore.listTestRuns() });
+});
+
+pocRouter.post('/test-suite/run', rateLimit(20), (_req: Request, res: Response) => {
+  try {
+    const run = pocStore.runPocTestSuite();
+    res.json({ run });
+  } catch (error) {
+    sendErrorResponse(res, error, 500);
+  }
+});
+
+// Exact 5-Step Identity-First Session Workflow (matching securecross.ai.studio)
+pocRouter.post('/sessions', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    res.status(201).json({ session: createFiveStepSession(req.body ?? {}) });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+pocRouter.post('/sessions/:sessionId/verify-identity', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    res.json({ session: evaluateFiveStepIdentity(req.params['sessionId'], req.body ?? {}) });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+pocRouter.post('/sessions/:sessionId/home-branch-check', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    const result = runFiveStepHomeBranchCheck(req.params['sessionId'], req.body ?? {});
+    res.status(result.status).json({
+      session: result.session,
+      ...(result.status >= 400 ? { error: result.session.homeBranchCheckMessage } : {}),
+    });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+pocRouter.post('/sessions/:sessionId/authorize', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    res.json({ session: authorizeFiveStepWithdrawal(req.params['sessionId']) });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+pocRouter.post('/sessions/redeem', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    res.json(redeemFiveStepToken(req.body ?? {}));
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+pocRouter.post('/reset', rateLimit(10), (_req: Request, res: Response) => {
+  res.json(pocStore.resetAll());
+});
+
+app.use('/api/v1/poc', pocRouter);
 
 // ─── Real-Time Notification WebSocket Server (/ws/notifications) ─────────────
 interface WsClientMeta {
