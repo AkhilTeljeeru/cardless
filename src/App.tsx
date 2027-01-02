@@ -1,48 +1,44 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ArrowLeftRight,
   Building2,
   ClipboardList,
   Database,
   History,
   Landmark,
-  LayoutDashboard,
   Menu,
   RotateCcw,
+  Smartphone,
   X,
 } from 'lucide-react';
 import {
-  pocClient,
-  type PocAuditEvent,
-  type PocOverviewPayload,
-  type PocTestCustomer,
-  type PocWithdrawalRequest,
-} from './lib/pocClient.ts';
+  cardlessClient,
+  type CardlessAuditEvent,
+  type CardlessBank,
+  type CardlessBranch,
+  type CardlessOverview,
+  type CardlessWithdrawalView,
+  type SyntheticAccount,
+} from './lib/cardlessClient.ts';
 import { SecureCrossLogo } from './components/SecureCrossLogo.tsx';
-import { PocDashboardView } from './components/PocDashboardView.tsx';
-import { PocHomeBranchReviewView } from './components/PocHomeBranchReviewView.tsx';
-import { BankBranchManagerView } from './components/BankBranchManagerView.tsx';
-import { ReferenceFiveStepWorkflow } from './components/ReferenceFiveStepWorkflow.tsx';
 import {
-  PocAuditTrailView,
-  PocTransactionsView,
-} from './components/PocTransactionsAuditViews.tsx';
+  CustomerPortalView,
+  type ActiveTokenBundle,
+} from './components/CustomerPortalView.tsx';
+import { TellerDeskView } from './components/TellerDeskView.tsx';
+import {
+  CardlessAuditLogsView,
+  CardlessTransactionsView,
+} from './components/CardlessTransactionsAuditViews.tsx';
+import { CardlessBankPolicyView } from './components/CardlessBankPolicyView.tsx';
 
-type AppTab =
-  | 'dashboard'
-  | 'new_withdrawal'
-  | 'home_branch'
-  | 'history'
-  | 'audit'
-  | 'banks';
+type AppTab = 'customer' | 'teller' | 'transactions' | 'audit' | 'admin';
 
 const TAB_PATHS: Record<AppTab, string> = {
-  dashboard: '/',
-  new_withdrawal: '/withdrawals',
-  home_branch: '/home-branch',
-  history: '/transactions',
+  customer: '/',
+  teller: '/teller',
+  transactions: '/transactions',
   audit: '/audit',
-  banks: '/banks',
+  admin: '/bank-policy',
 };
 
 const NAV_ITEMS: Array<{
@@ -50,34 +46,39 @@ const NAV_ITEMS: Array<{
   label: string;
   Icon: React.ComponentType<{ className?: string }>;
 }> = [
-  { key: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
-  { key: 'new_withdrawal', label: 'New Withdrawal', Icon: ArrowLeftRight },
-  { key: 'home_branch', label: 'Home Branch', Icon: Landmark },
-  { key: 'history', label: 'Transactions', Icon: History },
-  { key: 'audit', label: 'Security Audit', Icon: ClipboardList },
-  { key: 'banks', label: 'Banks Directory', Icon: Building2 },
+  { key: 'customer', label: 'Customer App', Icon: Smartphone },
+  { key: 'teller', label: 'Teller Desk', Icon: Landmark },
+  { key: 'transactions', label: 'Transactions', Icon: History },
+  { key: 'audit', label: 'Audit Logs', Icon: ClipboardList },
+  { key: 'admin', label: 'Bank & Policy', Icon: Building2 },
 ];
 
 function pathToTab(pathname: string): AppTab {
-  if (pathname.startsWith('/withdrawals')) return 'new_withdrawal';
-  if (pathname.startsWith('/home-branch')) return 'home_branch';
-  if (pathname.startsWith('/transactions')) return 'history';
+  if (pathname.startsWith('/teller')) return 'teller';
+  if (pathname.startsWith('/transactions')) return 'transactions';
   if (pathname.startsWith('/audit')) return 'audit';
-  if (pathname.startsWith('/banks')) return 'banks';
-  return 'dashboard';
+  if (pathname.startsWith('/bank-policy') || pathname.startsWith('/banks')) return 'admin';
+  return 'customer';
 }
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>(() =>
-    typeof window !== 'undefined' ? pathToTab(window.location.pathname) : 'dashboard'
+    typeof window !== 'undefined' ? pathToTab(window.location.pathname) : 'customer'
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const [overview, setOverview] = useState<PocOverviewPayload | null>(null);
-  const [requests, setRequests] = useState<PocWithdrawalRequest[]>([]);
-  const [testCustomers, setTestCustomers] = useState<PocTestCustomer[]>([]);
-  const [auditEvents, setAuditEvents] = useState<PocAuditEvent[]>([]);
-  const [selectedVisitingBranchId, setSelectedVisitingBranchId] = useState('');
+  const [overview, setOverview] = useState<CardlessOverview | null>(null);
+  const [banks, setBanks] = useState<CardlessBank[]>([]);
+  const [branches, setBranches] = useState<CardlessBranch[]>([]);
+  const [accounts, setAccounts] = useState<SyntheticAccount[]>([]);
+  const [withdrawals, setWithdrawals] = useState<CardlessWithdrawalView[]>([]);
+  const [auditEvents, setAuditEvents] = useState<CardlessAuditEvent[]>([]);
+
+  // Active one-time token kept in React memory only (never stored in browser storage)
+  const [activeTokenBundle, setActiveTokenBundle] = useState<ActiveTokenBundle | null>(null);
+  const [tellerPrefillBranchId, setTellerPrefillBranchId] = useState('');
+  const [tellerPrefillQr, setTellerPrefillQr] = useState('');
+
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
@@ -104,15 +105,19 @@ export default function App() {
   const loadAll = useCallback(async () => {
     try {
       setErrorMsg(null);
-      const [ov, wRes, cRes, aRes] = await Promise.all([
-        pocClient.getOverview(),
-        pocClient.listWithdrawals(),
-        pocClient.listTestCustomers(),
-        pocClient.listAuditEvents(),
+      const [ov, bRes, brRes, accRes, wRes, aRes] = await Promise.all([
+        cardlessClient.getOverview(),
+        cardlessClient.listBanks(),
+        cardlessClient.listBranches(),
+        cardlessClient.listAccounts(),
+        cardlessClient.listWithdrawals(),
+        cardlessClient.listAuditEvents(),
       ]);
       setOverview(ov);
-      setRequests(wRes.requests);
-      setTestCustomers(cRes.customers);
+      setBanks(bRes.banks);
+      setBranches(brRes.branches);
+      setAccounts(accRes.accounts);
+      setWithdrawals(wRes.withdrawals);
       setAuditEvents(aRes.events);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to reach SecureCross backend.');
@@ -125,97 +130,34 @@ export default function App() {
     void loadAll();
   }, [loadAll]);
 
-  // Clear header branch selection if the branch was removed/reset
-  useEffect(() => {
-    if (
-      selectedVisitingBranchId &&
-      !(overview?.branches || []).some((b) => b.branchId === selectedVisitingBranchId)
-    ) {
-      setSelectedVisitingBranchId('');
-    }
-  }, [overview?.branches, selectedVisitingBranchId]);
-
-  const activeBranch = useMemo(
-    () => (overview?.branches || []).find((b) => b.branchId === selectedVisitingBranchId) || null,
-    [overview?.branches, selectedVisitingBranchId]
-  );
-
-  // Explicit opt-in fixture loader (never runs automatically on load!)
   const handleLoadDemoFixtures = useCallback(async () => {
     setFixtureBusy(true);
     setErrorMsg(null);
     setNoticeMsg(null);
     try {
-      let currentBanks = overview?.banks || [];
-      let currentBranches = overview?.branches || [];
-      let bankId = currentBanks[0]?.bankId || '';
-
-      if (!bankId) {
-        const createdBank = await pocClient.createBank({
-          legalName: 'Sample Participating Bank Ltd. (POC Fixture)',
-          tradeName: 'Sample Bank (Fixture)',
-          swiftBic: 'SMPLINBBXXX',
-          regulatoryRef: 'POC-FIXTURE-01',
-          country: 'India',
-          perTransactionLimit: 25000,
-          dailyLimit: 50000,
-          manualReviewThreshold: 20000,
-          maxDailyCount: 3,
-          policyLabel: 'Opt-In Fixture Policy',
-        });
-        bankId = createdBank.bank.bankId;
-        currentBanks = [createdBank.bank];
-      }
-
-      const existingBankBranches = currentBranches.filter((b) => b.bankId === bankId);
-      const hasHome = existingBankBranches.some((b) => b.branchType !== 'Visiting');
-      const hasVisiting = existingBankBranches.some((b) => b.branchType !== 'Home');
-
-      if (!hasHome) {
-        await pocClient.createBranch({
-          bankId,
-          branchCode: 'MUM-HQ',
-          branchName: 'Mumbai Main Branch (Fixture)',
-          city: 'Mumbai',
-          routingCode: 'SMPL0000101',
-          branchType: 'Home',
-        });
-      }
-      if (!hasVisiting) {
-        const vis = await pocClient.createBranch({
-          bankId,
-          branchCode: 'PNQ-02',
-          branchName: 'Pune Shivajinagar Branch (Fixture)',
-          city: 'Pune',
-          routingCode: 'SMPL0000202',
-          branchType: 'Visiting',
-        });
-        setSelectedVisitingBranchId(vis.branch.branchId);
-      }
-
-      const custRes = await pocClient.loadSyntheticFixtures(bankId);
+      const res = await cardlessClient.loadDemoFixtures();
       await loadAll();
       setNoticeMsg(
-        `Loaded opt-in test fixtures (${custRes.created.length} synthetic customer record${
-          custRes.created.length === 1 ? '' : 's'
-        }). All records are clearly labeled as fixtures.`
+        `Loaded opt-in demo fixtures: ${res.bank.tradeName}, 1 home branch, ${res.visitingBranches.length} visiting branches, and ${res.createdAccounts} synthetic account${res.createdAccounts === 1 ? '' : 's'}. All values are sample POC configurations.`
       );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to load test fixtures.');
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to load demo fixtures.');
     } finally {
       setFixtureBusy(false);
     }
-  }, [overview?.banks, overview?.branches, loadAll]);
+  }, [loadAll]);
 
   const handleReset = async () => {
     setResetBusy(true);
     setNoticeMsg(null);
     try {
-      await pocClient.resetAll();
-      setSelectedVisitingBranchId('');
+      await cardlessClient.resetAll();
+      setActiveTokenBundle(null);
+      setTellerPrefillBranchId('');
+      setTellerPrefillQr('');
       setConfirmReset(false);
       await loadAll();
-      setNoticeMsg('All workspace records cleared to an empty state.');
+      setNoticeMsg('All POC records cleared back to a clean empty workspace.');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Reset failed.');
     } finally {
@@ -223,35 +165,32 @@ export default function App() {
     }
   };
 
+  const handleSendToTellerDesk = useCallback(
+    (qrOrRef: string, branchId: string) => {
+      setTellerPrefillBranchId(branchId);
+      setTellerPrefillQr(qrOrRef);
+      navigate('teller');
+    },
+    [navigate]
+  );
+
   return (
     <div className="min-h-screen w-full overflow-x-hidden flex flex-col bg-[#F5F7FB] text-[#172554]">
-      {/* Sticky Top Header matching user's reference screenshots */}
-      <header className="sticky top-0 z-40 w-full bg-white border-b border-[#E2E8F0]">
+      {/* Sticky Top Header */}
+      <header className="sticky top-0 z-40 w-full bg-white border-b border-[#E2E8F0] print:hidden">
         <div className="max-w-[1440px] mx-auto px-4 lg:px-6 h-16 flex items-center justify-between gap-3">
-          {/* Left: Logo + Branch Indicator */}
+          {/* Brand */}
           <div className="flex items-center gap-3 min-w-0 shrink-0">
             <button
               type="button"
-              onClick={() => navigate('dashboard')}
+              onClick={() => navigate('customer')}
               className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-lg cursor-pointer"
             >
               <SecureCrossLogo />
             </button>
-
-            <button
-              type="button"
-              onClick={() => navigate('new_withdrawal')}
-              className="hidden xl:inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#EFF6FF] hover:border-[#BFDBFE] text-xs font-medium text-[#64748B] hover:text-[#2563EB] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              title="Select visiting branch"
-            >
-              <Building2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span className="max-w-[140px] truncate">
-                {activeBranch ? activeBranch.branchCode : 'No branch selected'}
-              </span>
-            </button>
           </div>
 
-          {/* Center: 6 Navigation Tabs */}
+          {/* 5 Focused Navigation Tabs */}
           <nav
             className="hidden lg:flex items-center gap-1 min-w-0"
             aria-label="Primary Navigation"
@@ -263,7 +202,7 @@ export default function App() {
                   key={key}
                   type="button"
                   onClick={() => navigate(key)}
-                  className={`px-3 py-2 text-[13px] font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`px-3.5 py-2 text-[13px] font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
                       ? 'bg-[#EFF6FF] text-[#2563EB]'
                       : 'text-[#475569] hover:text-[#172554] hover:bg-[#F8FAFC]'
@@ -275,7 +214,7 @@ export default function App() {
             })}
           </nav>
 
-          {/* Right: Load Fixtures & Reset */}
+          {/* Opt-in Fixtures & Reset */}
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
@@ -397,7 +336,7 @@ export default function App() {
         {errorMsg && (
           <div
             role="alert"
-            className="bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] rounded-xl px-4 py-3 text-sm flex items-center justify-between gap-3"
+            className="bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] rounded-xl px-4 py-3 text-sm flex items-center justify-between gap-3 print:hidden"
           >
             <span>{errorMsg}</span>
             <button
@@ -413,7 +352,7 @@ export default function App() {
         {noticeMsg && (
           <div
             role="status"
-            className="bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E3A8A] rounded-xl px-4 py-3 text-xs flex items-center justify-between gap-3"
+            className="bg-[#EFF6FF] border border-[#BFDBFE] text-[#1E3A8A] rounded-xl px-4 py-3 text-xs flex items-center justify-between gap-3 print:hidden"
           >
             <span>{noticeMsg}</span>
             <button
@@ -426,66 +365,68 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'dashboard' && (
-          <PocDashboardView
-            overview={overview}
-            loading={loading}
-            onStartWithdrawal={() => navigate('new_withdrawal')}
-            onOpenBanks={() => navigate('banks')}
-            onOpenTransactions={() => navigate('history')}
-          />
-        )}
-
-        {activeTab === 'new_withdrawal' && (
-          <ReferenceFiveStepWorkflow
-            banks={overview?.banks || []}
-            branches={overview?.branches || []}
-            selectedVisitingBranchId={selectedVisitingBranchId}
-            onSelectVisitingBranch={setSelectedVisitingBranchId}
+        {activeTab === 'customer' && (
+          <CustomerPortalView
+            banks={banks}
+            branches={branches}
+            accounts={accounts}
+            withdrawals={withdrawals}
+            activeTokenBundle={activeTokenBundle}
+            onTokenIssued={setActiveTokenBundle}
+            onSendToTellerDesk={handleSendToTellerDesk}
             onLoadFixtures={handleLoadDemoFixtures}
             fixtureBusy={fixtureBusy}
-            onOpenBanksDirectory={() => navigate('banks')}
-            onViewAudit={() => navigate('audit')}
+            onOpenBankAdmin={() => navigate('admin')}
             onRefresh={loadAll}
           />
         )}
 
-        {activeTab === 'home_branch' && (
-          <PocHomeBranchReviewView requests={requests} onRefresh={loadAll} />
+        {activeTab === 'teller' && (
+          <TellerDeskView
+            banks={banks}
+            branches={branches}
+            initialBranchId={tellerPrefillBranchId}
+            initialQrOrRef={tellerPrefillQr}
+            onRefresh={loadAll}
+          />
         )}
 
-        {activeTab === 'history' && (
-          <PocTransactionsView
-            requests={requests}
+        {activeTab === 'transactions' && (
+          <CardlessTransactionsView
+            overview={overview}
+            withdrawals={withdrawals}
             loading={loading}
-            onStartNew={() => navigate('new_withdrawal')}
+            onStartNew={() => navigate('customer')}
+            onRefresh={loadAll}
           />
         )}
 
         {activeTab === 'audit' && (
-          <PocAuditTrailView events={auditEvents} loading={loading} />
+          <CardlessAuditLogsView events={auditEvents} loading={loading} />
         )}
 
-        {activeTab === 'banks' && (
-          <BankBranchManagerView
-            banks={overview?.banks || []}
-            branches={overview?.branches || []}
-            testCustomers={testCustomers}
+        {activeTab === 'admin' && (
+          <CardlessBankPolicyView
+            banks={banks}
+            branches={branches}
+            accounts={accounts}
+            onLoadFixtures={handleLoadDemoFixtures}
+            fixtureBusy={fixtureBusy}
             onRefresh={loadAll}
           />
         )}
       </main>
 
-      <footer className="w-full border-t border-[#E2E8F0] bg-white mt-auto">
+      <footer className="w-full border-t border-[#E2E8F0] bg-white mt-auto print:hidden">
         <div className="max-w-[1440px] mx-auto px-4 lg:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#64748B]">
           <p>
-            SecureCross Cross-Branch Cardless Withdrawal
+            SecureCross POC — Customer-Initiated Cardless Cash Withdrawal
             <span className="mx-2" aria-hidden="true">·</span>
-            Simulated Identity Verification (SIMULATED_MOCK)
+            Simulated Adapters (SIMULATED_MOCK / SIMULATED_BRANCH_CASH)
             <span className="mx-2" aria-hidden="true">·</span>
-            No live banking funds moved
+            No live bank, SMS, or payment network integration
           </p>
-          <p className="text-[#94A3B8]">Local persistent workspace · Server-authoritative rules</p>
+          <p className="text-[#94A3B8]">Synthetic data only · Printable simulated receipts</p>
         </div>
       </footer>
     </div>

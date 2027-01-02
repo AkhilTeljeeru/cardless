@@ -45,6 +45,7 @@ import {
   redeemFiveStepToken,
   runFiveStepHomeBranchCheck,
 } from './server/fiveStepEngine.ts';
+import { cardlessStore } from './server/cardlessStore.ts';
 
 dotenv.config();
 
@@ -2184,6 +2185,213 @@ pocRouter.post('/reset', rateLimit(10), (_req: Request, res: Response) => {
 });
 
 app.use('/api/v1/poc', pocRouter);
+
+// ─── Customer-Initiated Cardless Cash Withdrawal API (/api/v1/cardless/*) ────
+// POC demonstration routes with clearly labeled mock adapters (zero live banking/OTP/HSM integration).
+const cardlessRouter = express.Router();
+
+cardlessRouter.get('/overview', (_req: Request, res: Response) => {
+  res.json(cardlessStore.getOverview());
+});
+
+cardlessRouter.post('/reset', rateLimit(15), (_req: Request, res: Response) => {
+  res.json(cardlessStore.resetAll());
+});
+
+cardlessRouter.post('/fixtures/load', rateLimit(20), (_req: Request, res: Response) => {
+  try {
+    res.status(201).json(cardlessStore.loadDemoFixtures());
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+cardlessRouter.get('/banks', (_req: Request, res: Response) => {
+  res.json({ banks: cardlessStore.listBanks() });
+});
+
+cardlessRouter.post('/banks', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    res.status(201).json({ bank: cardlessStore.createBank(req.body ?? {}) });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+cardlessRouter.patch('/banks/:bankId', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    res.json({ bank: cardlessStore.updateBankStatus(req.params['bankId'], req.body?.status) });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+cardlessRouter.patch('/banks/:bankId/policy', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    res.json({ bank: cardlessStore.updateBankPolicy(req.params['bankId'], req.body ?? {}) });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+cardlessRouter.get('/branches', (req: Request, res: Response) => {
+  const bankId = typeof req.query['bankId'] === 'string' ? req.query['bankId'] : undefined;
+  res.json({ branches: cardlessStore.listBranches(bankId) });
+});
+
+cardlessRouter.post('/branches', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    res.status(201).json({ branch: cardlessStore.createBranch(req.body ?? {}) });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+cardlessRouter.patch('/branches/:branchId', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    res.json({ branch: cardlessStore.updateBranch(req.params['branchId'], req.body ?? {}) });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+cardlessRouter.get('/accounts', (req: Request, res: Response) => {
+  const bankId = typeof req.query['bankId'] === 'string' ? req.query['bankId'] : undefined;
+  res.json({ accounts: cardlessStore.listAccounts(bankId) });
+});
+
+cardlessRouter.post('/accounts', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    res.status(201).json({ account: cardlessStore.createAccount(req.body ?? {}) });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+cardlessRouter.delete('/accounts/:accountId', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    cardlessStore.deleteAccount(req.params['accountId']);
+    res.json({ deleted: true });
+  } catch (error) {
+    sendErrorResponse(res, error, 404);
+  }
+});
+
+cardlessRouter.post('/eligibility-check', rateLimit(120), (req: Request, res: Response) => {
+  try {
+    res.json(cardlessStore.evaluateEligibility(req.body ?? {}));
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+cardlessRouter.get('/withdrawals', (_req: Request, res: Response) => {
+  res.json({ withdrawals: cardlessStore.listWithdrawals() });
+});
+
+cardlessRouter.get('/withdrawals/:id', (req: Request, res: Response) => {
+  try {
+    res.json({ withdrawal: cardlessStore.getWithdrawalById(req.params['id']) });
+  } catch (error) {
+    sendErrorResponse(res, error, 404);
+  }
+});
+
+cardlessRouter.get('/withdrawals/:id/receipt', (req: Request, res: Response) => {
+  try {
+    res.json({ receipt: cardlessStore.getReceipt(req.params['id']) });
+  } catch (error) {
+    sendErrorResponse(res, error, 404);
+  }
+});
+
+cardlessRouter.post('/withdrawals', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    res.status(201).json(cardlessStore.createWithdrawalRequest(req.body ?? {}));
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+cardlessRouter.post('/withdrawals/:id/cancel', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    res.json({
+      withdrawal: cardlessStore.cancelByCustomer(req.params['id'], req.body?.reason),
+    });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+cardlessRouter.post('/teller/lookup', rateLimit(90), (req: Request, res: Response) => {
+  try {
+    res.json({ withdrawal: cardlessStore.tellerLookupAndValidate(req.body ?? {}) });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+cardlessRouter.post('/teller/:id/verify-photo-id', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    res.json({ withdrawal: cardlessStore.verifyPhotoId(req.params['id'], req.body ?? {}) });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+cardlessRouter.post('/teller/:id/otp/send', rateLimit(30), (req: Request, res: Response) => {
+  try {
+    res.json(cardlessStore.sendMockOtp(req.params['id'], req.body ?? {}));
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+cardlessRouter.post('/teller/:id/otp/verify', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    res.json({ withdrawal: cardlessStore.verifyMockOtp(req.params['id'], req.body ?? {}) });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+cardlessRouter.post('/teller/:id/confirm-cash', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    res.json({ withdrawal: cardlessStore.confirmBranchCash(req.params['id'], req.body ?? {}) });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+cardlessRouter.post('/teller/:id/authorize', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    res.json({ withdrawal: cardlessStore.authorizeWithdrawal(req.params['id'], req.body ?? {}) });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+cardlessRouter.post('/teller/:id/confirm-payment', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    res.json({ withdrawal: cardlessStore.confirmCashPayment(req.params['id'], req.body ?? {}) });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+cardlessRouter.post('/reconcile/:id', rateLimit(60), (req: Request, res: Response) => {
+  try {
+    res.json({ withdrawal: cardlessStore.reconcileException(req.params['id'], req.body ?? {}) });
+  } catch (error) {
+    sendErrorResponse(res, error, 400);
+  }
+});
+
+cardlessRouter.get('/audit-events', (_req: Request, res: Response) => {
+  res.json({ events: cardlessStore.listAuditEvents() });
+});
+
+app.use('/api/v1/cardless', cardlessRouter);
 
 // ─── Real-Time Notification WebSocket Server (/ws/notifications) ─────────────
 interface WsClientMeta {
