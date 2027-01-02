@@ -2460,6 +2460,17 @@ app.post('/api/v1/notifications/dispatch', rateLimit(120), async (req: Request, 
   res.json({ dispatched: true, activeConnections: wsClients.size, event });
 });
 
+// Serve SecureCross favicon for legacy /favicon.ico requests
+app.get('/favicon.ico', (_req: Request, res: Response) => {
+  const faviconPath =
+    NODE_ENV === 'production'
+      ? path.join(__dirname, 'dist', 'favicon.svg')
+      : path.join(__dirname, 'public', 'favicon.svg');
+  res.type('image/svg+xml').sendFile(faviconPath, (err) => {
+    if (err) res.status(204).end();
+  });
+});
+
 // ─── Vite Dev Middleware / Static Production Assets + WebSocket Attachment ───
 async function startServer() {
   if (NODE_ENV !== 'production') {

@@ -275,8 +275,10 @@ export interface CardlessOverview {
   disclaimer: string;
 }
 
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api/v1/cardless${path}`, {
+  const res = await fetch(`${API_BASE_URL}/api/v1/cardless${path}`, {
     ...init,
     headers: {
       'Content-Type': 'application/json',
